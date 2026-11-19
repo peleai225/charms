@@ -4,7 +4,7 @@ import './driver-theme.css';
 import { tours } from './tours.mjs';
 import { markSeen } from './api.js';
 
-const cfg = window.__chamseOnboarding || { seen: [] };
+const cfg = window.__shopOnboarding || { seen: [] };
 const seen = Array.isArray(cfg.seen) ? [...cfg.seen] : [];
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -32,7 +32,7 @@ function run(key) {
         prevBtnText: 'Précédent',
         doneBtnText: 'Terminer',
         progressText: '{{current}} / {{total}}',
-        popoverClass: 'chamse-tour',
+        popoverClass: 'shop-tour',
         steps: steps.map((s) => ({
             element: s.element,
             popover: { title: s.title, description: s.intro, side: s.side || 'bottom' },

@@ -23,7 +23,7 @@
     </div>
 
     @php
-        $contactEmail   = \App\Models\Setting::get('contact_email',   'contact@chamse.ci');
+        $contactEmail   = \App\Models\Setting::get('contact_email',   '');
         $contactPhone   = \App\Models\Setting::get('contact_phone',   '+225 07 00 00 00 00');
         $contactAddress = \App\Models\Setting::get('contact_address', 'Abidjan, Cocody, Côte d\'Ivoire');
         $whatsappNumber = preg_replace('/[^0-9]/', '', config('app.whatsapp_number', '2250506805382'));

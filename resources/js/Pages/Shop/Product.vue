@@ -1,13 +1,14 @@
 <script setup>
 import FrontLayout from '@/Layouts/FrontLayout.vue';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import ProductCard from '@/Components/ProductCard.vue';
 import ProductPriceBlock from '@/Components/Shop/ProductPriceBlock.vue';
 import ProductReviews from '@/Components/Shop/ProductReviews.vue';
 import { useHelpers } from '@/Composables/useHelpers';
 import { useCartStore } from '@/Stores/cart';
 import { useNotificationStore } from '@/Stores/notifications';
-import { ref, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
+import { usePaymentReassurance } from '@/Composables/usePaymentReassurance';
 
 const props = defineProps({
     product:          Object,
@@ -20,6 +21,7 @@ const props = defineProps({
 const { formatPrice } = useHelpers();
 const cartStore        = useCartStore();
 const notifications    = useNotificationStore();
+const { paymentReassurance } = usePaymentReassurance();
 const page             = usePage();
 const announcement     = computed(() => page.props.banners?.announcement_bar?.[0] || null);
 
@@ -127,27 +129,45 @@ const onFlashEnded = () => router.reload({ only: ['product', 'promotions'] });
 
 // ─── Panier ───────────────────────────────────────────────────────────────────
 const quantity = ref(1);
-const form = useForm({ product_id: props.product.id, variant_id: null, quantity: 1 });
+// Appel JSON léger : pas de rechargement Inertia de toute la page produit
+const form = reactive({ processing: false });
+const justAdded = ref(false);
 
-const addToCart = () => {
+const addToCart = async () => {
+    if (form.processing) return;
     if (props.product.has_variants && !selectedVariant.value) return;
-    form.variant_id = selectedVariant.value?.id ?? null;
-    form.quantity   = quantity.value;
-    form.post('/panier/ajouter', {
-        preserveScroll: true,
-        onSuccess: () => {
-            cartStore.addProductId(props.product.id, form.variant_id);
-            notifications.success(`${props.product.name} ajouté au panier !`);
-            window.trackPixel?.addToCart({
-                id: props.product.id,
-                name: props.product.name,
-                price: currentPrice.value,
-            }, quantity.value);
-        },
-        onError: () => {
-            notifications.error('Impossible d\'ajouter ce produit au panier.');
-        },
-    });
+    const variantId = selectedVariant.value?.id ?? null;
+    const qty = quantity.value;
+    form.processing = true;
+    justAdded.value = false;
+    try {
+        const res = await fetch('/panier/ajouter', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content,
+            },
+            body: JSON.stringify({ product_id: props.product.id, variant_id: variantId, quantity: qty }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) {
+            notifications.error(data.message || 'Impossible d\'ajouter ce produit au panier.');
+            return;
+        }
+        cartStore.addProductId(props.product.id, variantId);
+        if (data.cart_count !== undefined) cartStore.setCount(data.cart_count);
+        justAdded.value = true;
+        window.trackPixel?.addToCart({
+            id: props.product.id,
+            name: props.product.name,
+            price: currentPrice.value,
+        }, qty);
+    } catch {
+        notifications.error('Connexion impossible. Réessayez.');
+    } finally {
+        form.processing = false;
+    }
 };
 
 // ─── WhatsApp ─────────────────────────────────────────────────────────────────
@@ -380,6 +400,19 @@ const stars = (n) => Array.from({ length: 5 }, (_, i) => i < Math.round(n));
                         </a>
                     </div>
 
+                    <!-- Confirmation d'ajout : mène directement à la commande -->
+                    <div v-if="justAdded" role="status" class="mb-6 rounded-xl border border-green-200 bg-green-50 p-4">
+                        <p class="text-sm font-semibold text-green-800 mb-3">Ajouté au panier ✓</p>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <Link href="/commander" class="flex-1 flex items-center justify-center min-h-[44px] px-4 bg-slate-900 text-white text-sm font-bold rounded-xl hover:bg-slate-800 transition">
+                                Commander maintenant →
+                            </Link>
+                            <Link href="/panier" class="flex-1 flex items-center justify-center min-h-[44px] px-4 border border-slate-300 bg-white text-slate-700 text-sm font-semibold rounded-xl hover:bg-slate-50 transition">
+                                Voir le panier
+                            </Link>
+                        </div>
+                    </div>
+
                     <!-- Méta infos -->
                     <div class="border-t border-slate-100 pt-4 space-y-1.5 text-xs text-slate-500">
                         <p>SKU : <span class="text-slate-700 font-medium">{{ selectedVariant?.sku || product.sku }}</span></p>
@@ -456,7 +489,7 @@ const stars = (n) => Array.from({ length: 5 }, (_, i) => i < Math.round(n));
             <div class="mt-14 grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div v-for="item in [
                     {icon:'M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4', title:'Livraison rapide', desc:'Partout en Côte d\'Ivoire'},
-                    {icon:'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z', title:'Paiement sécurisé', desc:'Plusieurs méthodes acceptées'},
+                    {icon:'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z', title:paymentReassurance.title, desc:paymentReassurance.desc},
                     {icon:'M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z', title:'Support 7j/7', desc:'Réponse rapide via WhatsApp'}
                 ]" :key="item.title"
                     class="flex items-center gap-4 bg-slate-50 rounded-xl border border-slate-200 px-5 py-4"

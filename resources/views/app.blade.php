@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     @php
-        $siteName      = \App\Models\Setting::get('site_name', config('app.name', 'Chamse'));
+        $siteName      = \App\Support\SiteName::get();
         $siteFavicon   = \App\Models\Setting::get('favicon');
         $metaPixelId   = \App\Models\Setting::get('meta_pixel_id');
         $tiktokPixelId = \App\Models\Setting::get('tiktok_pixel_id');

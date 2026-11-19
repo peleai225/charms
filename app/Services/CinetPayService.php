@@ -101,7 +101,7 @@ class CinetPayService
             $response = Http::withHeaders([
                 'Content-Type' => 'application/json',
                 'Accept' => 'application/json',
-                'User-Agent' => 'Chamse-Ecommerce/1.0',
+                'User-Agent' => 'Ecommerce/1.0',
             ])->post($this->baseUrl . '/payment', $payload);
 
             $result = $response->json();

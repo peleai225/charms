@@ -3,6 +3,7 @@ import FrontLayout from '@/Layouts/FrontLayout.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useHelpers } from '@/Composables/useHelpers';
 import { useCartStore } from '@/Stores/cart';
+import { usePaymentReassurance } from '@/Composables/usePaymentReassurance';
 import { ref, reactive, computed } from 'vue';
 import { Package, ShieldCheck, RotateCcw, ChevronRight, ChevronLeft, ShoppingCart, Tag, Eye, Trash2, X, Lock, Image } from 'lucide-vue-next'
 
@@ -11,6 +12,10 @@ const props = defineProps({
     nudges: {
         type: Array,
         default: () => [],
+    },
+    shipping: {
+        type: Object,
+        default: () => ({}),
     },
 });
 
@@ -165,12 +170,26 @@ const removeCoupon = () => {
     });
 };
 
+// ─── Livraison ───────────────────────────────────────────────────────────────
+// Le tarif dépend de la zone choisie à l'étape « Commander » (Paramètres → Livraison)
+const shippingLabel = computed(() => {
+    if (shippingCost.value > 0) return formatPrice(shippingCost.value);
+    if (props.shipping?.enabled === false) return 'Gratuite';
+    const threshold = Number(props.shipping?.free_threshold ?? 0);
+    if (threshold > 0 && subtotal.value - bundleDiscount.value >= threshold) return 'Gratuite';
+    const from = props.shipping?.from_price;
+    if (from === null || from === undefined) return 'Selon votre adresse';
+    if (Number(from) === 0) return 'Selon votre zone';
+    return `À partir de ${formatPrice(from)} (selon votre zone)`;
+});
+
 // ─── Réassurance ─────────────────────────────────────────────────────────────
-const reassuranceItems = [
+const { paymentReassurance } = usePaymentReassurance();
+const reassuranceItems = computed(() => [
     { icon: Package, text: 'Livraison rapide' },
-    { icon: ShieldCheck, text: 'Paiement sécurisé' },
+    { icon: ShieldCheck, text: paymentReassurance.value.title },
     { icon: RotateCcw, text: 'Retours faciles' },
-]
+]);
 
 // ─── WhatsApp ──────────────────────────────────────────────────────────────────
 const waCartMessage = computed(() => {
@@ -280,15 +299,15 @@ const waCartMessage = computed(() => {
                     </div>
                 </div>
 
-                <div class="grid lg:grid-cols-3 gap-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
                     <!-- ─── Articles ─────────────────────────────── -->
-                    <div class="lg:col-span-2 space-y-3">
+                    <div class="lg:col-span-2 min-w-0 space-y-3">
                         <TransitionGroup name="cart-item">
                             <div
                                 v-for="item in items"
                                 :key="item.id"
-                                class="bg-white rounded-xl border border-slate-200 p-4 flex gap-4 transition-opacity duration-200"
+                                class="bg-white rounded-xl border border-slate-200 p-3 sm:p-4 flex gap-3 sm:gap-4 transition-opacity duration-200"
                                 :class="updatingItem === item.id || removingItem === item.id ? 'opacity-50' : 'opacity-100'"
                             >
                                 <!-- Image -->
@@ -320,8 +339,15 @@ const waCartMessage = computed(() => {
                                     </p>
                                     <p v-if="item.flash_sale" class="text-xs font-medium text-accent-700 mt-0.5">Vente flash · {{ item.flash_sale }}</p>
 
+                                    <!-- Prix total ligne (téléphone : sous le nom, pour ne pas déborder) -->
+                                    <div class="sm:hidden mt-1.5 flex flex-wrap items-baseline gap-x-2">
+                                        <p class="text-base font-bold text-slate-900 tabular-nums">{{ formatPrice(item.discount > 0 ? item.line_total : item.total) }}</p>
+                                        <p v-if="item.discount > 0" class="text-xs text-slate-400 line-through tabular-nums">{{ formatPrice(item.total) }}</p>
+                                        <p v-if="item.promotion" class="w-full text-xs font-medium text-green-700">{{ item.promotion }}</p>
+                                    </div>
+
                                     <!-- Qté + supprimer -->
-                                    <div class="flex items-center gap-3 mt-3">
+                                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3">
                                         <div class="flex items-center border border-slate-200 rounded-lg overflow-hidden">
                                             <button
                                                 @click="updateQuantity(item, item.quantity - 1)"
@@ -347,8 +373,8 @@ const waCartMessage = computed(() => {
                                     <p v-if="stockError" class="text-xs text-red-600 mt-1">{{ stockError }}</p>
                                 </div>
 
-                                <!-- Prix total ligne -->
-                                <div class="shrink-0 text-right">
+                                <!-- Prix total ligne (tablette et ordinateur) -->
+                                <div class="hidden sm:block shrink-0 text-right">
                                     <p v-if="item.discount > 0" class="text-xs text-slate-400 line-through tabular-nums">{{ formatPrice(item.total) }}</p>
                                     <p class="text-base font-bold text-slate-900 tabular-nums transition-all duration-200">{{ formatPrice(item.discount > 0 ? item.line_total : item.total) }}</p>
                                     <p v-if="item.promotion" class="text-xs font-medium text-green-700 mt-0.5">{{ item.promotion }}</p>
@@ -364,13 +390,13 @@ const waCartMessage = computed(() => {
                     </div>
 
                     <!-- ─── Récapitulatif ─────────────────────────── -->
-                    <div class="lg:col-span-1">
+                    <div class="lg:col-span-1 min-w-0">
                         <div class="bg-white rounded-xl border border-slate-200 p-5 sticky top-24">
                             <h2 class="text-base font-bold text-slate-900 mb-5">Récapitulatif</h2>
 
                             <!-- Lignes -->
                             <div class="space-y-3 pb-4 border-b border-slate-100">
-                                <div class="flex justify-between text-sm">
+                                <div class="flex justify-between gap-3 text-sm">
                                     <span class="text-slate-500">Sous-total</span>
                                     <span class="font-medium text-slate-900 tabular-nums transition-all duration-200">{{ formatPrice(subtotal) }}</span>
                                 </div>
@@ -385,13 +411,13 @@ const waCartMessage = computed(() => {
                                 <p v-if="couponCode && bundleDiscount > 0" class="text-xs text-slate-500">
                                     Code promo appliqué sur {{ formatPrice(couponBase) }} — les articles en offre en sont exclus.
                                 </p>
-                                <div class="flex justify-between text-sm">
+                                <div class="flex justify-between gap-3 text-sm">
                                     <span class="text-slate-500">Livraison</span>
-                                    <span class="font-medium text-slate-500 italic">{{ shippingCost > 0 ? formatPrice(shippingCost) : 'Calculée au paiement' }}</span>
+                                    <span class="font-medium text-slate-500 italic text-right">{{ shippingLabel }}</span>
                                 </div>
                             </div>
 
-                            <div class="flex justify-between py-4">
+                            <div class="flex justify-between gap-3 py-4">
                                 <span class="font-bold text-slate-900">Total</span>
                                 <span class="text-xl font-bold text-slate-900 tabular-nums transition-all duration-200">{{ formatPrice(total) }}</span>
                             </div>
@@ -410,7 +436,7 @@ const waCartMessage = computed(() => {
                                         <input
                                             v-model="couponInput"
                                             type="text"
-                                            placeholder="CHAMSE10"
+                                            placeholder="Code promo"
                                             class="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 uppercase tracking-wider"
                                             @keyup.enter="applyCoupon"
                                         />
@@ -449,7 +475,7 @@ const waCartMessage = computed(() => {
                             <!-- Sécurité -->
                             <p class="text-xs text-center text-slate-400 mt-4 flex items-center justify-center gap-1">
                                 <Lock class="w-3.5 h-3.5" />
-                                Paiement 100% sécurisé
+                                {{ paymentReassurance.title }} — {{ paymentReassurance.desc }}
                             </p>
                         </div>
                     </div>
@@ -457,7 +483,7 @@ const waCartMessage = computed(() => {
 
                 <!-- Barre sticky mobile -->
                 <div class="fixed bottom-16 left-0 right-0 md:hidden z-50 bg-white border-t border-slate-200 px-4 py-3 flex items-center justify-between gap-4 shadow-lg">
-                    <span class="text-sm font-bold text-slate-900 tabular-nums">{{ formatPrice(total) }}</span>
+                    <span class="text-sm font-bold text-slate-900 tabular-nums shrink-0">{{ formatPrice(total) }}</span>
                     <Link
                         href="/commander"
                         class="flex-1 py-3 text-center bg-slate-900 text-white text-sm font-bold rounded-xl hover:bg-slate-800 transition"

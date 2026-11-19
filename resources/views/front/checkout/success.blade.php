@@ -6,7 +6,7 @@
 
 @php
 $waNumber = preg_replace('/\D/', '', \App\Models\Setting::get('social_whatsapp', ''));
-$siteName = \App\Models\Setting::get('site_name', 'Chamse');
+$siteName = \App\Support\SiteName::get();
 $isCodOrWa = in_array($order->payment_method, ['cod', 'whatsapp', null]);
 
 $waLines = [

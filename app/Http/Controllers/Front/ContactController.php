@@ -17,7 +17,7 @@ class ContactController extends Controller
     public function index()
     {
         return Inertia::render('Contact', [
-            'contact_email' => Setting::get('contact_email', 'contact@chamse.ci'),
+            'contact_email' => Setting::get('contact_email', ''),
             'contact_phone' => Setting::get('contact_phone', '+225 07 00 00 00 00'),
             'contact_address' => Setting::get('contact_address', 'Abidjan, Cocody, Côte d\'Ivoire'),
             'whatsapp_number' => config('app.whatsapp_number', '2250506805382'),

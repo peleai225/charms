@@ -1,6 +1,6 @@
 <script setup>
 import AccountLayout from '@/Layouts/AccountLayout.vue';
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { useHelpers } from '@/Composables/useHelpers';
 import { ref, onMounted, onUnmounted } from 'vue';
 
@@ -9,6 +9,7 @@ const props = defineProps({
 });
 
 const { formatPrice } = useHelpers();
+const page = usePage();
 
 const liveStatus      = ref(props.order.status);
 const liveShippedAt   = ref(props.order.shipped_at ?? null);
@@ -59,7 +60,7 @@ async function pollStatus() {
             }
             // Notification navigateur si permission accordée
             if (Notification.permission === 'granted') {
-                new Notification('Chamse — Commande ' + props.order.order_number, {
+                new Notification((page.props.settings?.site_name || 'Boutique') + ' — Commande ' + props.order.order_number, {
                     body: msg,
                     icon: '/favicon.ico',
                 });

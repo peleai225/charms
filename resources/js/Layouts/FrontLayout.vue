@@ -28,7 +28,7 @@ const userStore         = useUserStore();
 const notificationStore = useNotificationStore();
 
 const settings = computed(() => page.props.settings || {});
-const siteName = computed(() => settings.value.site_name || 'Chamse');
+const siteName = computed(() => settings.value.site_name || 'Boutique');
 const logoPath = computed(() => settings.value.logo || null);
 
 // ─── Sync panier ──────────────────────────────────────────────────────────────
@@ -84,7 +84,7 @@ const iconButton = 'w-11 h-11 flex items-center justify-center rounded-lg text-s
 
 <template>
     <div class="min-h-screen bg-white flex flex-col">
-        <Head :title="title ? `${title} — ${siteName}` : siteName" />
+        <Head :title="title || ''" />
 
         <AdminBar />
 

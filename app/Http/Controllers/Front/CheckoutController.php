@@ -87,13 +87,17 @@ class CheckoutController extends Controller
             'total' => $cart->total,
         ];
 
-        // Récupérer les paramètres de paiement
-        $settings = [
+        // Paramètres propres à la commande. Ne pas nommer la prop « settings » : elle
+        // écraserait les réglages partagés (logo, nom de la boutique) du layout.
+        $checkoutSettings = [
             'payment_moneyfusion_enabled' => Setting::get('payment_moneyfusion_enabled', '0'),
             'payment_cod_enabled' => Setting::get('payment_cod_enabled', '1'),
             'payment_jeko_enabled' => Setting::get('payment_jeko_enabled', '0'),
             'social_whatsapp' => Setting::get('social_whatsapp'),
             'whatsapp_order_enabled' => Setting::get('whatsapp_order_enabled', '1'),
+            // Mêmes règles que calculateShipping(), pour afficher le vrai total
+            'shipping_enabled' => Setting::get('shipping_enabled', '1') === '1',
+            'free_shipping_threshold' => (float) Setting::get('free_shipping_threshold', 50000),
         ];
 
         // Zones de livraison pour le sélecteur
@@ -102,6 +106,7 @@ class CheckoutController extends Controller
             'name' => $z['name'] ?? '',
             'cities' => $z['cities'] ?? '',
             'price' => (float) ($z['price'] ?? 0),
+            'requires_city' => ! empty($z['requires_city']),
         ], $rawZones));
 
         $customerData = $customer ? [
@@ -130,7 +135,7 @@ class CheckoutController extends Controller
             'cart' => $cartData,
             'customer' => $customerData,
             'addresses' => $addressesData,
-            'settings' => $settings,
+            'checkout_settings' => $checkoutSettings,
             'shipping_zones' => $shippingZonesData,
         ]);
     }
@@ -201,6 +206,19 @@ class CheckoutController extends Controller
                 },
             ],
         ]);
+
+        // Zone large (ex. « Intérieur du pays ») : la ville précise est obligatoire.
+        // Elle va dans le complément d'adresse ; shipping_city garde le nom de la zone,
+        // qui sert à retrouver la zone (tarif, livreur).
+        $zones = app(\App\Services\ShippingZones::class)->all();
+        $zone = isset($validated['shipping_zone']) ? ($zones[(int) $validated['shipping_zone']] ?? null) : null;
+        if ($zone && ! empty($zone['requires_city'])) {
+            $town = $request->validate(
+                ['shipping_town' => 'required|string|max:100'],
+                ['shipping_town.required' => 'Indiquez votre ville.']
+            )['shipping_town'];
+            $validated['shipping_address_2'] = 'Ville : '.trim($town);
+        }
 
         $cart->load(['items.product', 'items.variant']);
 
@@ -276,7 +294,7 @@ class CheckoutController extends Controller
                 // Adresse de livraison
                 'shipping_first_name' => $validated['shipping_first_name'],
                 'shipping_last_name' => $validated['shipping_last_name'],
-                'shipping_email' => $validated['email'] ?? auth()->user()?->email ?? 'noreply@chamse.ci',
+                'shipping_email' => $validated['email'] ?? auth()->user()?->email ?? 'noreply@'.request()->getHost(),
                 'shipping_phone' => $validated['phone'],
                 'shipping_address' => $validated['shipping_address'],
                 'shipping_address_2' => $validated['shipping_address_2'] ?? null,
@@ -287,7 +305,7 @@ class CheckoutController extends Controller
                 // Adresse de facturation
                 'billing_first_name' => $sameBilling ? $validated['shipping_first_name'] : $validated['billing_first_name'],
                 'billing_last_name' => $sameBilling ? $validated['shipping_last_name'] : $validated['billing_last_name'],
-                'billing_email' => $validated['email'] ?? auth()->user()?->email ?? 'noreply@chamse.ci',
+                'billing_email' => $validated['email'] ?? auth()->user()?->email ?? 'noreply@'.request()->getHost(),
                 'billing_phone' => $validated['phone'],
                 'billing_address' => $sameBilling ? $validated['shipping_address'] : $validated['billing_address'],
                 'billing_address_2' => $sameBilling ? ($validated['shipping_address_2'] ?? null) : ($validated['billing_address_2'] ?? null),

@@ -1,5 +1,5 @@
 @php
-    $sdSiteName = \App\Models\Setting::get('site_name', config('app.name', 'Chamse'));
+    $sdSiteName = \App\Support\SiteName::get();
     $sdDescription = \App\Models\Setting::get('site_description', 'Boutique en ligne de produits de qualité');
     $sdLogo = \App\Models\Setting::get('logo');
     $sdPhone = \App\Models\Setting::get('contact_phone');

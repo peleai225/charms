@@ -1,6 +1,6 @@
 // Marque une visite comme vue. Échec avalé : au pire la visite réapparaîtra.
 export function markSeen(tour) {
-    const cfg = window.__chamseOnboarding;
+    const cfg = window.__shopOnboarding;
     if (!cfg || !cfg.endpoint) return;
 
     fetch(cfg.endpoint, {

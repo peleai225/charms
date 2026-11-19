@@ -8,7 +8,7 @@ const props = defineProps({
     cart:           Object,
     customer:       Object,
     addresses:      Array,
-    settings:       Object,
+    checkout_settings: Object,
     shipping_zones: Array,
 });
 
@@ -40,10 +40,11 @@ const form = useForm({
     shipping_address:     '',
     shipping_city:        '',
     shipping_zone:        null,
+    shipping_town:        '',
     shipping_postal_code: '',
     shipping_country:     'CI',
-    payment_method:       props.settings?.payment_cod_enabled === '1' ? 'cod'
-                        : props.settings?.payment_jeko_enabled === '1' ? 'jeko'
+    payment_method:       props.checkout_settings?.payment_cod_enabled === '1' ? 'cod'
+                        : props.checkout_settings?.payment_jeko_enabled === '1' ? 'jeko'
                         : 'moneyfusion',
     notes:                '',
     // Total du panier tel qu'affiché au client. Le serveur refuse la commande si
@@ -65,6 +66,24 @@ const selectedZone = computed(() => {
     if (form.shipping_zone === null || !props.shipping_zones?.length) return null;
     return props.shipping_zones[form.shipping_zone] ?? null;
 });
+
+// Frais de livraison : mêmes règles que CheckoutController::calculateShipping()
+const freeShipping = computed(() => {
+    const s = props.checkout_settings ?? {};
+    if (s.shipping_enabled === false) return true;
+    const threshold = Number(s.free_shipping_threshold ?? 0);
+    return threshold > 0 && Number(props.cart?.payable_subtotal ?? 0) >= threshold;
+});
+
+const shippingPrice = computed(() => {
+    if (freeShipping.value) return 0;
+    return selectedZone.value ? selectedZone.value.price : null;
+});
+
+const zonePriceLabel = (zone) =>
+    freeShipping.value || zone.price === 0 ? 'Gratuit' : formatPrice(zone.price);
+
+const grandTotal = computed(() => Number(props.cart?.total ?? 0) + Number(shippingPrice.value ?? 0));
 
 const onZoneChange = (e) => {
     const idx = e.target.value === '' ? null : parseInt(e.target.value);
@@ -96,16 +115,16 @@ onMounted(() => {
 // ─── Méthodes paiement disponibles ───────────────────────────────────────────
 const paymentMethods = computed(() => {
     const methods = [];
-    if (props.settings?.payment_jeko_enabled === '1') {
+    if (props.checkout_settings?.payment_jeko_enabled === '1') {
         methods.push({ value: 'jeko', label: 'Paiement en ligne', desc: 'Wave, Orange Money, MTN, Moov, Djamo (Jeko Africa)', icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' });
     }
-    if (props.settings?.payment_moneyfusion_enabled === '1') {
+    if (props.checkout_settings?.payment_moneyfusion_enabled === '1') {
         methods.push({ value: 'moneyfusion', label: 'Paiement en ligne', desc: 'Mobile Money, Carte bancaire (MoneyFusion)', icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' });
     }
-    if (props.settings?.payment_cod_enabled === '1') {
+    if (props.checkout_settings?.payment_cod_enabled === '1') {
         methods.push({ value: 'cod', label: 'Paiement à la livraison', desc: 'Payez en espèces à la réception', icon: 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z' });
     }
-    if (props.settings?.social_whatsapp && props.settings?.whatsapp_order_enabled !== '0') {
+    if (props.checkout_settings?.social_whatsapp && props.checkout_settings?.whatsapp_order_enabled !== '0') {
         methods.push({ value: 'whatsapp', label: 'Commander sur WhatsApp', desc: 'Notre équipe vous contacte pour finaliser', icon: null, isWA: true });
     }
     return methods;
@@ -130,15 +149,15 @@ const paymentMethods = computed(() => {
                             <span class="text-xs mt-1 font-medium"
                                 :class="s.n <= 2 ? 'text-slate-900' : 'text-slate-400'">{{ s.label }}</span>
                         </div>
-                        <div v-if="i < 2" class="w-16 h-0.5 mx-1 mb-5"
+                        <div v-if="i < 2" class="w-8 sm:w-16 h-0.5 mx-1 mb-5"
                             :class="s.n < 2 ? 'bg-slate-900' : 'bg-slate-200'"></div>
                     </div>
                 </div>
 
-                <div class="grid lg:grid-cols-3 gap-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
                     <!-- ─── Formulaire ─────────────────────────────── -->
-                    <div class="lg:col-span-2 space-y-5 order-last lg:order-first">
+                    <div class="lg:col-span-2 min-w-0 space-y-5 order-last lg:order-first">
 
                         <!-- Adresses sauvegardées -->
                         <div v-if="addresses?.length" class="bg-white rounded-xl border border-slate-200 p-5">
@@ -224,10 +243,20 @@ const paymentMethods = computed(() => {
                                         >
                                             <option value="" disabled>Choisissez votre zone…</option>
                                             <option v-for="(zone, idx) in shipping_zones" :key="idx" :value="idx">
-                                                {{ zoneLabel(zone) }} — {{ zone.price === 0 ? 'Gratuit' : zone.price.toLocaleString('fr-FR') + ' F CFA' }}
+                                                {{ zoneLabel(zone) }} — {{ zonePriceLabel(zone) }}
                                             </option>
                                         </select>
                                         <p v-if="form.errors.shipping_city" class="text-xs text-red-600 mt-1">{{ form.errors.shipping_city }}</p>
+
+                                        <!-- Zone large (ex. Intérieur du pays) : ville obligatoire -->
+                                        <div v-if="selectedZone?.requires_city" class="mt-3">
+                                            <label class="block text-xs font-medium text-slate-700 mb-1">Ville *</label>
+                                            <input v-model="form.shipping_town" type="text" required maxlength="100"
+                                                placeholder="Ex : Bouaké, Yamoussoukro, San-Pédro…"
+                                                class="w-full px-3 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+                                                :class="form.errors.shipping_town ? 'border-red-400' : 'border-slate-200'" />
+                                            <p v-if="form.errors.shipping_town" class="text-xs text-red-600 mt-1">{{ form.errors.shipping_town }}</p>
+                                        </div>
                                     </template>
                                     <!-- Fallback texte si pas de zones configurées -->
                                     <template v-else>
@@ -289,14 +318,14 @@ const paymentMethods = computed(() => {
                     </div>
 
                     <!-- ─── Récapitulatif commande ──────────────────── -->
-                    <div class="lg:col-span-1 order-first lg:order-last">
+                    <div class="lg:col-span-1 min-w-0 order-first lg:order-last">
                         <div class="bg-white rounded-xl border border-slate-200 p-5 sticky top-20">
                             <h2 class="text-sm font-bold text-slate-900 mb-4 hidden md:block">Votre commande</h2>
 
                             <!-- Toggle mobile -->
-                            <button class="md:hidden w-full flex justify-between items-center py-2 text-sm" @click="summaryOpen = !summaryOpen">
-                                <span class="font-semibold">Voir ma commande ({{ cart?.items?.length }} articles)</span>
-                                <span>{{ formatPrice(cart.total) }}</span>
+                            <button class="md:hidden w-full flex justify-between items-center gap-3 py-2 text-sm" @click="summaryOpen = !summaryOpen">
+                                <span class="font-semibold text-left">Voir ma commande ({{ cart?.items?.length }} articles)</span>
+                                <span class="shrink-0 font-semibold">{{ formatPrice(grandTotal) }}</span>
                             </button>
 
                             <!-- Articles -->
@@ -334,16 +363,16 @@ const paymentMethods = computed(() => {
                                 </div>
                                 <div class="flex justify-between">
                                     <span class="text-slate-500">Livraison</span>
-                                    <span v-if="selectedZone" class="font-medium text-slate-900">
-                                        {{ selectedZone.price === 0 ? 'Gratuit' : selectedZone.price.toLocaleString('fr-FR') + ' F CFA' }}
+                                    <span v-if="shippingPrice !== null" class="font-medium text-slate-900">
+                                        {{ shippingPrice === 0 ? 'Gratuit' : formatPrice(shippingPrice) }}
                                     </span>
-                                    <span v-else class="text-slate-400 italic text-xs">Choisissez une zone</span>
+                                    <span v-else class="text-slate-400 italic text-xs text-right">Choisissez une zone</span>
                                 </div>
                             </div>
 
-                            <div class="flex justify-between py-4">
+                            <div class="flex justify-between gap-3 py-4">
                                 <span class="font-bold text-slate-900">Total</span>
-                                <span class="text-xl font-bold text-slate-900">{{ formatPrice(cart.total) }}</span>
+                                <span class="text-xl font-bold text-slate-900 tabular-nums">{{ formatPrice(grandTotal) }}</span>
                             </div>
 
                             <button
@@ -368,7 +397,7 @@ const paymentMethods = computed(() => {
 
         <!-- Barre sticky mobile -->
         <div class="fixed bottom-16 left-0 right-0 md:hidden z-50 bg-white border-t border-slate-200 px-4 py-3 flex items-center gap-4 shadow-lg">
-            <span class="text-sm font-bold text-slate-900 tabular-nums shrink-0">{{ formatPrice(cart.total) }}</span>
+            <span class="text-sm font-bold text-slate-900 tabular-nums shrink-0">{{ formatPrice(grandTotal) }}</span>
             <button
                 @click="submit"
                 :disabled="form.processing"

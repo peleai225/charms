@@ -86,9 +86,19 @@ class CartController extends Controller
         // Offres à portée de main, une entrée par promotion incomplète
         $nudges = app(BundlePricingService::class)->nudges($cart);
 
+        // Livraison : le tarif dépend de la zone choisie à l'étape suivante.
+        // Mêmes règles que CheckoutController::calculateShipping().
+        $flatRate = (float) \App\Models\Setting::get('flat_rate_shipping', 0);
+        $shipping = [
+            'enabled' => \App\Models\Setting::get('shipping_enabled', '1') === '1',
+            'free_threshold' => (float) \App\Models\Setting::get('free_shipping_threshold', 50000),
+            'from_price' => app(\App\Services\ShippingZones::class)->minPrice() ?? ($flatRate > 0 ? $flatRate : null),
+        ];
+
         return Inertia::render('Cart/Index', [
             'cart' => $cartData,
             'nudges' => $nudges,
+            'shipping' => $shipping,
         ]);
     }
 
@@ -106,15 +116,22 @@ class CartController extends Controller
         $product = Product::findOrFail($request->product_id);
         $variant = $request->variant_id ? ProductVariant::find($request->variant_id) : null;
 
+        // Fetch brut (page produit, ProductCard) : erreurs en JSON, sinon la
+        // redirection est suivie et le client croirait l'ajout réussi.
+        $wantsJson = ! $request->header('X-Inertia') && ($request->wantsJson() || $request->ajax());
+        $fail = fn (string $message) => $wantsJson
+            ? response()->json(['success' => false, 'message' => $message], 422)
+            : back()->with('error', $message);
+
         // Vérifier que le produit est actif
         if ($product->status !== 'active') {
-            return back()->with('error', 'Ce produit n\'est plus disponible.');
+            return $fail('Ce produit n\'est plus disponible.');
         }
 
         // Vérifier le stock
         $stockAvailable = $variant ? $variant->stock_quantity : $product->stock_quantity;
         if ($stockAvailable < $request->quantity && ! $product->allow_backorder) {
-            return back()->with('error', 'Stock insuffisant.');
+            return $fail('Stock insuffisant.');
         }
 
         // Ajouter au panier

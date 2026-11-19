@@ -116,9 +116,11 @@ class SettingsController extends Controller
             'flat_rate_shipping' => 'nullable|numeric|min:0',
             'shipping_zones' => 'nullable|array',
             'shipping_zones.*.name' => 'required|string',
-            'shipping_zones.*.cities' => 'required|string',
+            'shipping_zones.*.cities' => 'nullable|string',
             'shipping_zones.*.price' => 'required|numeric|min:0',
             'shipping_zones.*.courier_fee' => 'nullable|numeric|min:0',
+            // Zone large (ex. « Intérieur du pays ») : le client précise sa ville au paiement
+            'shipping_zones.*.requires_city' => 'nullable|boolean',
         ]);
 
         $this->setSetting('shipping_enabled', $request->boolean('shipping_enabled') ? '1' : '0');

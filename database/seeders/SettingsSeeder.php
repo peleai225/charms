@@ -11,9 +11,9 @@ class SettingsSeeder extends Seeder
     {
         $settings = [
             // Général
-            ['key' => 'site_name', 'value' => 'Chamse E-Commerce', 'type' => 'text', 'group' => 'general', 'label' => 'Nom du site', 'is_public' => true],
+            ['key' => 'site_name', 'value' => 'Ma boutique', 'type' => 'text', 'group' => 'general', 'label' => 'Nom du site', 'is_public' => true],
             ['key' => 'site_description', 'value' => 'Votre boutique en ligne de confiance', 'type' => 'textarea', 'group' => 'general', 'label' => 'Description du site', 'is_public' => true],
-            ['key' => 'contact_email', 'value' => 'contact@chamse.fr', 'type' => 'text', 'group' => 'general', 'label' => 'Email de contact', 'is_public' => true],
+            ['key' => 'contact_email', 'value' => 'contact@example.com', 'type' => 'text', 'group' => 'general', 'label' => 'Email de contact', 'is_public' => true],
             ['key' => 'contact_phone', 'value' => '+33 1 23 45 67 89', 'type' => 'text', 'group' => 'general', 'label' => 'Téléphone', 'is_public' => true],
             ['key' => 'contact_address', 'value' => '123 Rue du Commerce, 75001 Paris', 'type' => 'textarea', 'group' => 'general', 'label' => 'Adresse', 'is_public' => true],
             
@@ -33,13 +33,13 @@ class SettingsSeeder extends Seeder
             ['key' => 'favicon', 'value' => null, 'type' => 'image', 'group' => 'appearance', 'label' => 'Favicon', 'is_public' => true],
             
             // Réseaux sociaux
-            ['key' => 'facebook_url', 'value' => 'https://facebook.com/chamse', 'type' => 'text', 'group' => 'social', 'label' => 'Facebook', 'is_public' => true],
-            ['key' => 'instagram_url', 'value' => 'https://instagram.com/chamse', 'type' => 'text', 'group' => 'social', 'label' => 'Instagram', 'is_public' => true],
-            ['key' => 'twitter_url', 'value' => 'https://twitter.com/chamse', 'type' => 'text', 'group' => 'social', 'label' => 'Twitter', 'is_public' => true],
+            ['key' => 'facebook_url', 'value' => 'https://facebook.com/', 'type' => 'text', 'group' => 'social', 'label' => 'Facebook', 'is_public' => true],
+            ['key' => 'instagram_url', 'value' => 'https://instagram.com/', 'type' => 'text', 'group' => 'social', 'label' => 'Instagram', 'is_public' => true],
+            ['key' => 'twitter_url', 'value' => 'https://twitter.com/', 'type' => 'text', 'group' => 'social', 'label' => 'Twitter', 'is_public' => true],
             
             // Email
-            ['key' => 'mail_from_name', 'value' => 'Chamse E-Commerce', 'type' => 'text', 'group' => 'email', 'label' => 'Nom expéditeur'],
-            ['key' => 'mail_from_address', 'value' => 'noreply@chamse.fr', 'type' => 'text', 'group' => 'email', 'label' => 'Email expéditeur'],
+            ['key' => 'mail_from_name', 'value' => 'Ma boutique', 'type' => 'text', 'group' => 'email', 'label' => 'Nom expéditeur'],
+            ['key' => 'mail_from_address', 'value' => 'noreply@example.com', 'type' => 'text', 'group' => 'email', 'label' => 'Email expéditeur'],
             
             // Commandes
             ['key' => 'order_prefix', 'value' => 'CMD', 'type' => 'text', 'group' => 'orders', 'label' => 'Préfixe commandes'],

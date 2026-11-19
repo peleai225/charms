@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
         // Créer un admin
         User::factory()->create([
             'name' => 'Admin',
-            'email' => 'admin@chamse.fr',
+            'email' => 'admin@example.com',
             'password' => bcrypt('password'),
             'role' => 'admin',
             'is_active' => true,

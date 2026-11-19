@@ -4,7 +4,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 
 const page     = usePage();
 const settings = computed(() => page.props.settings || {});
-const siteName = computed(() => settings.value.site_name || 'Chamse');
+const siteName = computed(() => settings.value.site_name || 'Boutique');
 const logoPath = computed(() => settings.value.logo || null);
 </script>
 

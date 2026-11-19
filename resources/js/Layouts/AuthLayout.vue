@@ -8,7 +8,7 @@ defineProps({
 });
 
 const page     = usePage();
-const siteName = computed(() => page.props.settings?.site_name || 'Chamse');
+const siteName = computed(() => page.props.settings?.site_name || 'Boutique');
 const logoPath = computed(() => page.props.settings?.logo || null);
 </script>
 
@@ -72,7 +72,7 @@ const logoPath = computed(() => page.props.settings?.logo || null);
 
                 <!-- Contenu bas -->
                 <div class="absolute bottom-0 left-0 right-0 p-8">
-                    <p class="text-amber-400 text-xs font-semibold uppercase tracking-widest mb-3">Chamse · Boutique en ligne</p>
+                    <p class="text-amber-400 text-xs font-semibold uppercase tracking-widest mb-3">{{ siteName }} · Boutique en ligne</p>
                     <h2 class="text-white text-2xl font-bold leading-snug mb-2">
                         Découvrez les meilleurs<br>produits de qualité
                     </h2>

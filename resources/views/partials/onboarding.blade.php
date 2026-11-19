@@ -1,6 +1,6 @@
 @auth
     <script>
-        window.__chamseOnboarding = {
+        window.__shopOnboarding = {
             seen: @json(auth()->user()->tours_seen ?? []),
             endpoint: "{{ route('admin.onboarding.seen') }}",
             csrf: "{{ csrf_token() }}"

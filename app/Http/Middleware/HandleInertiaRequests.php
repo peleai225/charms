@@ -58,7 +58,7 @@ class HandleInertiaRequests extends Middleware
             // Site settings (cached)
             'settings' => fn () => cache()->remember('site_settings', 300, function () {
                 return [
-                    'site_name'          => \App\Models\Setting::get('site_name', config('app.name', 'Chamse')),
+                    'site_name'          => \App\Support\SiteName::get(),
                     'site_description'   => \App\Models\Setting::get('site_description'),
                     'logo'               => \App\Models\Setting::get('logo'),
                     'favicon'            => \App\Models\Setting::get('favicon'),
@@ -76,6 +76,10 @@ class HandleInertiaRequests extends Middleware
                     'social_facebook'         => \App\Models\Setting::get('social_facebook'),
                     'social_instagram'        => \App\Models\Setting::get('social_instagram'),
                     'whatsapp_order_enabled'  => \App\Models\Setting::get('whatsapp_order_enabled', '1'),
+                    // Modes de paiement actifs (Paramètres → Paiement) : textes de réassurance
+                    'payment_cod_enabled'         => \App\Models\Setting::get('payment_cod_enabled', '1'),
+                    'payment_jeko_enabled'        => \App\Models\Setting::get('payment_jeko_enabled', '0'),
+                    'payment_moneyfusion_enabled' => \App\Models\Setting::get('payment_moneyfusion_enabled', '0'),
                     'image_search_enabled'    => (bool) \App\Models\Setting::get('ai_api_key')
                         && \App\Models\Setting::get('ai_image_search_enabled', '1') === '1',
                 ];

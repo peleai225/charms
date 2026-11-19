@@ -19,7 +19,7 @@ const form = useForm({
 })
 
 function addZone() {
-    shippingZones.value.push({ name: '', cities: '', price: '', courier_fee: '' })
+    shippingZones.value.push({ name: '', cities: '', price: '', courier_fee: '', requires_city: false })
 }
 
 function removeZone(i) {
@@ -84,8 +84,8 @@ function submit() {
                                 class="w-full h-9 px-3 border border-gray-200 rounded-lg text-[13px] focus:outline-none focus:ring-2 focus:ring-blue-600">
                         </div>
                         <div>
-                            <label class="block text-[12px] font-medium text-gray-700 mb-1">Villes (séparées par virgule)</label>
-                            <input v-model="zone.cities" type="text" placeholder="Ex: Cocody, Plateau"
+                            <label class="block text-[12px] font-medium text-gray-700 mb-1">Quartiers / villes reconnus <span class="font-normal text-gray-400">(facultatif)</span></label>
+                            <input v-model="zone.cities" type="text" placeholder="Ex: Cocody, Riviera"
                                 class="w-full h-9 px-3 border border-gray-200 rounded-lg text-[13px] focus:outline-none focus:ring-2 focus:ring-blue-600">
                         </div>
                         <div>
@@ -107,6 +107,10 @@ function submit() {
                             </button>
                         </div>
                     </div>
+                    <label class="mt-3 flex items-center gap-2 cursor-pointer">
+                        <input v-model="zone.requires_city" type="checkbox" class="w-4 h-4 text-blue-600 rounded border-gray-300">
+                        <span class="text-[12px] text-gray-700">Demander la ville au client <span class="text-gray-400">(ex. zone « Intérieur du pays »)</span></span>
+                    </label>
                 </div>
             </div>
         </div>

@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
     @php
-        $siteName = \App\Models\Setting::get('site_name', config('app.name', 'Chamse'));
+        $siteName = \App\Support\SiteName::get();
         $siteDescription = \App\Models\Setting::get('site_description', 'Découvrez notre boutique en ligne avec des produits de qualité');
         $siteLogo = \App\Models\Setting::get('logo');
         $siteFavicon = \App\Models\Setting::get('favicon');
@@ -154,7 +154,7 @@
         
         // Récupérer les informations de contact depuis les paramètres
         $sitePhone = \App\Models\Setting::get('contact_phone', '+225 07 00 00 00 00');
-        $siteEmail = \App\Models\Setting::get('contact_email', 'contact@chamse.ci');
+        $siteEmail = \App\Models\Setting::get('contact_email', '');
         $siteAddress = \App\Models\Setting::get('contact_address', 'Abidjan, Côte d\'Ivoire');
         
         // Récupérer la barre d'annonce active

@@ -18,6 +18,17 @@ class ShippingZones
         return array_values(json_decode(Setting::get('shipping_zones', '[]'), true) ?: []);
     }
 
+    /**
+     * Tarif client le plus bas parmi les zones (null si aucune zone).
+     */
+    public function minPrice(): ?float
+    {
+        $prices = array_map(fn ($z) => (float) ($z['price'] ?? 0),
+            array_filter($this->all(), fn ($z) => trim((string) ($z['name'] ?? '')) !== ''));
+
+        return $prices ? min($prices) : null;
+    }
+
     public function findForCity(?string $city): ?array
     {
         $city = mb_strtolower(trim((string) $city));

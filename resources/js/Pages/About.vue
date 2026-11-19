@@ -1,6 +1,7 @@
 <script setup>
 import FrontLayout from '@/Layouts/FrontLayout.vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import Card from '@/Components/Card.vue';
 import Button from '@/Components/Button.vue';
 
@@ -9,6 +10,8 @@ defineProps({
     stats: Object,
     whatsapp_number: String,
 });
+
+const siteName = computed(() => usePage().props.settings?.site_name || 'Boutique');
 
 const values = [
     {
@@ -56,7 +59,7 @@ const values = [
                 </nav>
                 <h1 class="text-3xl md:text-4xl font-bold mb-3">À propos de nous</h1>
                 <p class="text-slate-300 max-w-xl text-base">
-                    Chamse est né d'une passion : offrir des produits de qualité accessibles à tous, avec une expérience d'achat simple et agréable en Côte d'Ivoire.
+                    {{ siteName }} est né d'une passion : offrir des produits de qualité accessibles à tous, avec une expérience d'achat simple et agréable en Côte d'Ivoire.
                 </p>
             </div>
         </div>
@@ -70,7 +73,7 @@ const values = [
                     <p v-if="about_text" class="whitespace-pre-line">{{ about_text }}</p>
                     <template v-else>
                         <p class="mb-3">
-                            Chamse est une boutique en ligne ivoirienne dédiée à vous offrir les meilleurs produits au meilleur prix.
+                            {{ siteName }} est une boutique en ligne ivoirienne dédiée à vous offrir les meilleurs produits au meilleur prix.
                             Notre mission est de simplifier vos achats quotidiens grâce à une plateforme fiable, des produits soigneusement
                             sélectionnés et un service client réactif.
                         </p>
@@ -134,7 +137,7 @@ const values = [
                     </Link>
                     <a
                         v-if="whatsapp_number"
-                        :href="`https://wa.me/${whatsapp_number.replace(/[^0-9]/g, '')}?text=${encodeURIComponent('Bonjour, j\'aimerais en savoir plus sur Chamse.')}`"
+                        :href="`https://wa.me/${whatsapp_number.replace(/[^0-9]/g, '')}?text=${encodeURIComponent('Bonjour, j\'aimerais en savoir plus sur ' + siteName + '.')}`"
                         target="_blank"
                         rel="noopener"
                         class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#25D366] hover:opacity-90 text-white font-semibold text-sm rounded-lg transition-opacity"

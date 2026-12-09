@@ -54,9 +54,29 @@ class SeedBookstoreCategories extends Command
             'Vie pratique',
         ]],
         'Informatique & accessoires' => ['laptop', [
+            'Ordinateurs & tablettes',
+            'Imprimantes & scanners',
+            'Souris, claviers & casques',
             'Clés USB & cartes mémoire',
+            'Câbles & réseau',
             'Calculatrices scientifiques',
             'Piles, chargeurs & écouteurs',
+        ]],
+        'Téléphonie' => ['smartphone', [
+            'Téléphones',
+            'Coques & protections',
+            'Chargeurs & batteries externes',
+        ]],
+        'Vélos, jouets & loisirs' => ['bike', [
+            'Vélos & trottinettes',
+            'Jouets',
+            'Jeux de société & puzzles',
+            'Ballons & sport',
+        ]],
+        'Maison & quotidien' => ['house', [
+            'Petit électroménager',
+            'Cuisine & vaisselle',
+            'Entretien & hygiène',
         ]],
         'Cadeaux & fêtes' => ['gift', [
             'Cartes de vœux & faire-part',
@@ -81,6 +101,7 @@ class SeedBookstoreCategories extends Command
 
         // Menu de la boutique mis en cache (30 min)
         Cache::forget('nav_categories');
+        Cache::forget('home_rayons');
 
         $this->info("{$created} catégorie(s) créée(s). Les catégories déjà présentes n'ont pas été modifiées.");
 

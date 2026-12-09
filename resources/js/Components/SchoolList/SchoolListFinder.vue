@@ -24,7 +24,7 @@ function open() {
     router.get('/listes-scolaires', { liste: listId.value })
 }
 
-const field = 'block h-12 w-full max-w-md rounded-md border border-slate-400 bg-white px-3 text-base text-slate-900 focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600/30 disabled:border-slate-300 disabled:text-slate-400'
+const field = 'block h-12 w-full max-w-md rounded-xl border border-slate-400 bg-white px-3 text-base text-slate-900 focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600/30 disabled:border-slate-300 disabled:text-slate-400'
 </script>
 
 <template>
@@ -44,7 +44,7 @@ const field = 'block h-12 w-full max-w-md rounded-md border border-slate-400 bg-
             </select>
         </label>
         <button type="submit" :disabled="!listId"
-            class="h-12 w-full max-w-md rounded-md bg-primary-600 px-6 text-base font-semibold text-primary-contrast hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600">
+            class="h-12 w-full max-w-md rounded-full bg-primary-600 px-6 text-base font-semibold text-primary-contrast hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600">
             Afficher la liste
         </button>
     </form>

@@ -27,6 +27,7 @@ const props = defineProps({
     popular_categories:  { type: Array, default: () => [] },
     flash_sale:          { type: Object, default: null },
     school_directory:    { type: Array, default: () => [] },
+    rayons:              { type: Array, default: () => [] },
 })
 
 const page = usePage()
@@ -75,7 +76,7 @@ const initials = (name) => name?.split(' ').map(w => w[0]).join('').slice(0, 2).
         </Head>
 
         <!-- [1] Haut de page : catégories à gauche, grande bannière, petites cartes à droite -->
-        <BookstoreHero v-if="bookMode" :directory="school_directory" :categories="menu_categories" :banner="heroBanners[0] || null"
+        <BookstoreHero v-if="bookMode" :rayons="rayons" :directory="school_directory" :banner="heroBanners[0] || null"
             :whatsapp-number="whatsapp_number" />
         <HomeTop v-else :hero-banners="heroBanners" :side-banners="banners?.home_side || []" :menu-categories="menu_categories"
             :site-name="siteName" :featured-products="featured_products || []"

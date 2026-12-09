@@ -35,7 +35,7 @@ function addToCart() {
 </script>
 
 <template>
-    <section class="overflow-hidden rounded-sm border border-slate-300 bg-white">
+    <section class="overflow-hidden rounded-2xl border border-slate-300 bg-white">
         <header class="flex flex-col gap-2 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
                 <p class="text-sm font-medium text-slate-500">{{ list.school }}<span v-if="list.school_year">, année {{ list.school_year }}</span></p>
@@ -87,7 +87,7 @@ function addToCart() {
                 <span class="text-lg font-bold text-slate-900">{{ formatPrice(total) }}</span>
             </p>
             <button type="button" @click="addToCart" :disabled="!chosen.length || state.sending"
-                class="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-primary-600 px-6 text-base font-semibold text-primary-contrast transition-colors hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50">
+                class="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary-600 px-6 text-base font-semibold text-primary-contrast transition-colors hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50">
 
                 {{ state.sending ? 'Ajout en cours…' : 'Tout ajouter au panier' }}
             </button>

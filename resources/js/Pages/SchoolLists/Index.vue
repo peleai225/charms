@@ -26,7 +26,7 @@ defineProps({
             </p>
 
             <div class="mt-6 grid gap-8" :class="list ? 'lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start' : ''">
-                <div class="seyes-sheet rounded-sm border border-slate-300" :class="!list && 'max-w-xl'">
+                <div class="seyes-sheet rounded-2xl border border-slate-300" :class="!list && 'max-w-xl'">
                     <SchoolListFinder v-if="directory.length" :directory="directory" :selected-id="list?.id ?? null" />
                     <p v-else class="font-semibold text-slate-800">Les listes des écoles seront bientôt en ligne.</p>
                 </div>

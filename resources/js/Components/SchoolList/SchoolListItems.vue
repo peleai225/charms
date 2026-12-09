@@ -2,7 +2,7 @@
 import { reactive, computed } from 'vue'
 import { router, Link } from '@inertiajs/vue3'
 import { useHelpers } from '@/Composables/useHelpers'
-import { ShoppingCart, ImageOff } from 'lucide-vue-next'
+import { ImageOff } from 'lucide-vue-next'
 
 const props = defineProps({
     list: { type: Object, required: true },
@@ -35,11 +35,11 @@ function addToCart() {
 </script>
 
 <template>
-    <section class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <section class="overflow-hidden rounded-sm border border-slate-300 bg-white">
         <header class="flex flex-col gap-2 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-                <p class="text-sm font-medium text-slate-500">{{ list.school }}<span v-if="list.school_year"> · {{ list.school_year }}</span></p>
-                <h2 class="text-xl font-bold text-slate-900">Classe de {{ list.class_name }}</h2>
+                <p class="text-sm font-medium text-slate-500">{{ list.school }}<span v-if="list.school_year">, année {{ list.school_year }}</span></p>
+                <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">Classe de {{ list.class_name }}</h2>
             </div>
             <button v-if="lines.some(l => l.available)" type="button" @click="toggleAll"
                 class="h-11 self-start text-sm font-medium text-primary-700 hover:underline sm:self-auto">
@@ -83,12 +83,12 @@ function addToCart() {
 
         <footer v-if="lines.length" class="sticky bottom-16 flex flex-col gap-3 border-t border-slate-200 bg-white px-5 py-4 sm:static sm:flex-row sm:items-center sm:justify-between md:bottom-0">
             <p class="text-sm text-slate-600">
-                {{ chosen.length }} article(s) ·
+                {{ chosen.length }} article(s) pour
                 <span class="text-lg font-bold text-slate-900">{{ formatPrice(total) }}</span>
             </p>
             <button type="button" @click="addToCart" :disabled="!chosen.length || state.sending"
-                class="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-primary-600 px-6 text-base font-semibold text-primary-contrast transition-colors hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50">
-                <ShoppingCart class="h-5 w-5" />
+                class="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-primary-600 px-6 text-base font-semibold text-primary-contrast transition-colors hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50">
+
                 {{ state.sending ? 'Ajout en cours…' : 'Tout ajouter au panier' }}
             </button>
         </footer>

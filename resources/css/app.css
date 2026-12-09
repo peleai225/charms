@@ -517,3 +517,30 @@ h4, h5, h6 {
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;
 }
+
+/* Librairie : page de cahier Seyès (grands carreaux) pour la liste scolaire.
+   Lignes principales tous les 32px, lignes fines tous les 8px, marge rouge à 56px.
+   Le contenu se cale à droite de la marge et sur le rythme de 32px. */
+.seyes-sheet {
+    --seyes-line: #a9c0e6;
+    --seyes-fine: #f0f4fa;
+    --seyes-margin: #d97a7a;
+    background-color: #fff;
+    background-image:
+        linear-gradient(to right, transparent 55px, var(--seyes-margin) 55px, var(--seyes-margin) 57px, transparent 57px),
+        repeating-linear-gradient(to bottom, transparent 0 31px, var(--seyes-line) 31px 32px),
+        repeating-linear-gradient(to bottom, transparent 0 7px, var(--seyes-fine) 7px 8px);
+    background-position: 0 0, 0 0, 0 0;
+    padding: 32px 20px 32px 72px;
+    line-height: 32px;
+}
+@media (max-width: 480px) {
+    .seyes-sheet {
+        background-image:
+            linear-gradient(to right, transparent 27px, var(--seyes-margin) 27px, var(--seyes-margin) 29px, transparent 29px),
+            repeating-linear-gradient(to bottom, transparent 0 31px, var(--seyes-line) 31px 32px),
+            repeating-linear-gradient(to bottom, transparent 0 7px, var(--seyes-fine) 7px 8px);
+        padding-left: 40px;
+        padding-right: 12px;
+    }
+}

@@ -1,8 +1,8 @@
 <script setup>
 import { computed } from 'vue'
 import { usePage } from '@inertiajs/vue3'
-import { Camera } from 'lucide-vue-next'
 
+// Repli quand l'école n'est pas en ligne : une phrase et un lien, pas un encart de plus.
 const props = defineProps({
     whatsappNumber: { type: String, default: null },
 })
@@ -16,19 +16,10 @@ const url = computed(() => {
 </script>
 
 <template>
-    <div v-if="url" class="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex items-start gap-3">
-            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-success-50 text-success-700">
-                <Camera class="h-5 w-5" />
-            </span>
-            <div>
-                <p class="font-semibold text-slate-900">Votre école n'est pas dans la liste ?</p>
-                <p class="text-sm text-slate-600">Envoyez la photo de la liste sur WhatsApp. Nous vous répondons avec le total et préparons la commande.</p>
-            </div>
-        </div>
+    <p v-if="url" class="text-base text-slate-700">
+        L'école n'est pas encore en ligne ?
         <a :href="url" target="_blank" rel="noopener"
-            class="inline-flex h-11 shrink-0 items-center justify-center rounded-lg border-2 border-slate-900 px-5 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-900 hover:text-white">
-            Envoyer la photo
-        </a>
-    </div>
+            class="font-semibold text-slate-900 underline decoration-2 underline-offset-4 hover:text-primary-700">Envoyez la photo de la liste sur WhatsApp</a>,
+        on vous répond avec le total.
+    </p>
 </template>

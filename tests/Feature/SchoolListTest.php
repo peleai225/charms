@@ -108,6 +108,14 @@ class SchoolListTest extends TestCase
         $this->assertDatabaseMissing('cart_items', ['product_id' => $other->id]);
     }
 
+    public function test_shared_link_of_a_list_shows_school_and_class(): void
+    {
+        $list = $this->makeList();
+
+        $this->get(route('school-lists.index', ['liste' => $list->id]))
+            ->assertSee('<meta property="og:title"     content="Liste scolaire 6e — Collège Moderne" />', false);
+    }
+
     public function test_inactive_list_cannot_be_added_to_cart(): void
     {
         $list = $this->makeList(['is_active' => false]);

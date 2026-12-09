@@ -20,16 +20,33 @@
         $ogType   = 'website';
 
         try {
-            if (request()->routeIs('shop.product')) {
+            // Aperçu par défaut : la grande bannière d'accueil, sinon le logo (le favicon est trop petit)
+            $ogDefault = \App\Models\Banner::active()->position('home_hero')->orderBy('order')->value('image')
+                ?? \App\Models\Setting::get('logo');
+            if ($ogDefault) {
+                $ogImage = asset('storage/' . $ogDefault);
+            }
+
+            if (request()->routeIs('school-lists.index') && request()->filled('liste')) {
+                // Les parents partagent la liste dans les groupes WhatsApp de classe
+                $ogList = \App\Models\SchoolList::active()->withCount('items')->find((int) request('liste'));
+                if ($ogList) {
+                    $ogTitle = 'Liste scolaire ' . $ogList->class_name . ' — ' . $ogList->school;
+                    $ogDesc  = $ogList->items_count . ' article(s). Décochez ce que vous avez déjà et commandez le reste en ligne chez ' . $siteName . '.';
+                }
+            } elseif (request()->routeIs('school-lists.index')) {
+                $ogTitle = 'Listes scolaires — ' . $siteName;
+                $ogDesc  = "Retrouvez la liste de fournitures de votre enfant par école et par classe, et commandez tout en une fois.";
+            } elseif (request()->routeIs('shop.product')) {
                 $ogSlug = request()->route('slug');
                 if ($ogSlug) {
                     $ogProduct = \App\Models\Product::where('slug', $ogSlug)
-                        ->select(['id', 'name', 'slug', 'short_description'])
+                        ->select(['id', 'name', 'slug', 'short_description', 'author'])
                         ->with(['images' => fn($q) => $q->orderByDesc('is_primary')->orderBy('position')->limit(1)])
                         ->first();
                     if ($ogProduct) {
-                        $ogTitle = $ogProduct->name . ' — ' . $siteName;
-                        $ogDesc  = $ogProduct->short_description ?? $ogProduct->name;
+                        $ogTitle = $ogProduct->name . ($ogProduct->author ? ' — ' . $ogProduct->author : '') . ' | ' . $siteName;
+                        $ogDesc  = $ogProduct->short_description ?: $ogProduct->name;
                         $ogType  = 'product';
                         $ogImg   = $ogProduct->images->first();
                         if ($ogImg) {

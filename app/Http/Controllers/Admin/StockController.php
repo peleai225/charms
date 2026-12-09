@@ -45,23 +45,24 @@ class StockController extends Controller
             ->get();
 
         Inertia::setRootView('layouts.admin-inertia');
+
         return Inertia::render('Admin/Stock/Index', [
             'pageTitle' => 'Gestion du Stock',
             'stats' => $stats,
             'alertProducts' => $alertProducts->map(fn ($p) => [
-                'id'                    => $p->id,
-                'name'                  => $p->name,
-                'sku'                   => $p->sku,
-                'stock_quantity'        => $p->stock_quantity,
+                'id' => $p->id,
+                'name' => $p->name,
+                'sku' => $p->sku,
+                'stock_quantity' => $p->stock_quantity,
                 'stock_alert_threshold' => $p->stock_alert_threshold,
             ])->values(),
             'recentMovements' => $recentMovements->map(fn ($m) => [
-                'id'           => $m->id,
-                'type'         => $m->type,
-                'quantity'     => $m->quantity,
+                'id' => $m->id,
+                'type' => $m->type,
+                'quantity' => $m->quantity,
                 'product_name' => $m->product?->name,
-                'reason'       => $m->reason,
-                'created_at'   => $m->created_at->diffForHumans(),
+                'reason' => $m->reason,
+                'created_at' => $m->created_at->diffForHumans(),
             ])->values(),
         ]);
     }
@@ -93,27 +94,28 @@ class StockController extends Controller
         $products = Product::active()->orderBy('name')->get(['id', 'name']);
 
         Inertia::setRootView('layouts.admin-inertia');
+
         return Inertia::render('Admin/Stock/Movements', [
             'pageTitle' => 'Mouvements de stock',
             'movements' => [
-                'data'          => $movements->map(fn ($m) => [
-                    'id'              => $m->id,
-                    'type'            => $m->type,
-                    'quantity'        => $m->quantity,
-                    'quantity_before' => $m->quantity_before,
-                    'quantity_after'  => $m->quantity_after,
-                    'product_name'    => $m->product?->name,
-                    'variant_sku'     => $m->variant?->sku,
-                    'reason'          => $m->reason,
-                    'user_name'       => $m->user?->name,
-                    'created_at'      => $m->created_at->format('d/m/Y H:i'),
+                'data' => $movements->map(fn ($m) => [
+                    'id' => $m->id,
+                    'type' => $m->type,
+                    'quantity' => $m->quantity,
+                    'quantity_before' => $m->stock_before,
+                    'quantity_after' => $m->stock_after,
+                    'product_name' => $m->product?->name,
+                    'variant_sku' => $m->variant?->sku,
+                    'reason' => $m->notes,
+                    'user_name' => $m->user?->name,
+                    'created_at' => $m->created_at->format('d/m/Y H:i'),
                 ])->values(),
-                'current_page'  => $movements->currentPage(),
-                'last_page'     => $movements->lastPage(),
-                'total'         => $movements->total(),
+                'current_page' => $movements->currentPage(),
+                'last_page' => $movements->lastPage(),
+                'total' => $movements->total(),
                 'prev_page_url' => $movements->previousPageUrl(),
                 'next_page_url' => $movements->nextPageUrl(),
-                'links'         => $movements->linkCollection()->toArray(),
+                'links' => $movements->linkCollection()->toArray(),
             ],
             'products' => $products->map(fn ($p) => ['id' => $p->id, 'name' => $p->name])->values(),
             'filters' => $request->only(['product_id', 'type', 'start_date', 'end_date']),
@@ -129,16 +131,17 @@ class StockController extends Controller
         $suppliers = Supplier::active()->orderBy('name')->get();
 
         Inertia::setRootView('layouts.admin-inertia');
+
         return Inertia::render('Admin/Stock/CreateMovement', [
             'pageTitle' => 'Nouveau mouvement de stock',
             'products' => $products->map(fn ($p) => [
-                'id'             => $p->id,
-                'name'           => $p->name,
-                'sku'            => $p->sku,
+                'id' => $p->id,
+                'name' => $p->name,
+                'sku' => $p->sku,
                 'stock_quantity' => $p->stock_quantity,
-                'variants'       => $p->variants->map(fn ($v) => [
-                    'id'             => $v->id,
-                    'sku'            => $v->sku,
+                'variants' => $p->variants->map(fn ($v) => [
+                    'id' => $v->id,
+                    'sku' => $v->sku,
                     'stock_quantity' => $v->stock_quantity,
                 ])->values(),
             ])->values(),
@@ -165,36 +168,32 @@ class StockController extends Controller
         ]);
 
         DB::transaction(function () use ($validated) {
-            $product = Product::findOrFail($validated['product_id']);
-            $variant = isset($validated['variant_id']) ? ProductVariant::find($validated['variant_id']) : null;
+            $product = Product::lockForUpdate()->findOrFail($validated['product_id']);
+            $variant = isset($validated['variant_id']) ? ProductVariant::lockForUpdate()->find($validated['variant_id']) : null;
+            $supplier = isset($validated['supplier_id']) ? Supplier::find($validated['supplier_id']) : null;
 
             // Calculer la quantité signée
-            $signedQty = in_array($validated['type'], ['in', 'return']) 
-                ? $validated['quantity'] 
+            $signedQty = in_array($validated['type'], ['in', 'return'])
+                ? $validated['quantity']
                 : -$validated['quantity'];
 
-            // Créer le mouvement
-            StockMovement::create([
-                'product_id' => $product->id,
-                'product_variant_id' => $variant?->id,
-                'type' => $validated['type'],
-                'quantity' => $signedQty,
-                'quantity_before' => $variant ? $variant->stock_quantity : $product->stock_quantity,
-                'quantity_after' => ($variant ? $variant->stock_quantity : $product->stock_quantity) + $signedQty,
-                'reason' => $validated['reason'],
-                'reference' => $validated['reference'] ?? null,
-                'supplier_id' => $validated['supplier_id'] ?? null,
-                'unit_cost' => $validated['unit_cost'] ?? null,
-                'notes' => $validated['notes'] ?? null,
-                'user_id' => auth()->id(),
-            ]);
+            // Types du formulaire → valeurs autorisées en base
+            $type = match ($validated['type']) {
+                'in' => $supplier ? StockMovement::TYPE_PURCHASE : StockMovement::TYPE_ADJUSTMENT_IN,
+                'return' => StockMovement::TYPE_RETURN_IN,
+                'transfer' => StockMovement::TYPE_TRANSFER_OUT,
+                default => StockMovement::TYPE_ADJUSTMENT_OUT, // out, adjustment
+            };
 
-            // Mettre à jour le stock
-            if ($variant) {
-                $variant->increment('stock_quantity', $signedQty);
-            } else {
-                $product->increment('stock_quantity', $signedQty);
-            }
+            StockMovement::createMovement(
+                product: $product,
+                type: $type,
+                quantity: $signedQty,
+                variant: $variant,
+                unitPrice: isset($validated['unit_cost']) ? (float) $validated['unit_cost'] : null,
+                reference: $supplier,
+                notes: $this->movementNotes($validated['reason'], $validated['reference'] ?? null, $validated['notes'] ?? null),
+            );
         });
 
         return redirect()
@@ -211,17 +210,18 @@ class StockController extends Controller
         $products = Product::active()->with('variants')->orderBy('name')->get();
 
         Inertia::setRootView('layouts.admin-inertia');
+
         return Inertia::render('Admin/Stock/Reception', [
             'pageTitle' => 'Réception de marchandises',
             'suppliers' => $suppliers->map(fn ($s) => ['id' => $s->id, 'name' => $s->name])->values(),
             'products' => $products->map(fn ($p) => [
-                'id'             => $p->id,
-                'name'           => $p->name,
-                'sku'            => $p->sku,
+                'id' => $p->id,
+                'name' => $p->name,
+                'sku' => $p->sku,
                 'stock_quantity' => $p->stock_quantity,
-                'variants'       => $p->variants->map(fn ($v) => [
-                    'id'             => $v->id,
-                    'sku'            => $v->sku,
+                'variants' => $p->variants->map(fn ($v) => [
+                    'id' => $v->id,
+                    'sku' => $v->sku,
                     'stock_quantity' => $v->stock_quantity,
                 ])->values(),
             ])->values(),
@@ -245,33 +245,24 @@ class StockController extends Controller
         ]);
 
         DB::transaction(function () use ($validated) {
+            $supplier = Supplier::findOrFail($validated['supplier_id']);
+
             foreach ($validated['items'] as $item) {
-                $product = Product::findOrFail($item['product_id']);
-                $variant = isset($item['variant_id']) ? ProductVariant::find($item['variant_id']) : null;
+                $product = Product::lockForUpdate()->findOrFail($item['product_id']);
+                $variant = isset($item['variant_id']) ? ProductVariant::lockForUpdate()->find($item['variant_id']) : null;
 
-                StockMovement::create([
-                    'product_id' => $product->id,
-                    'product_variant_id' => $variant?->id,
-                    'type' => 'in',
-                    'quantity' => $item['quantity'],
-                    'quantity_before' => $variant ? $variant->stock_quantity : $product->stock_quantity,
-                    'quantity_after' => ($variant ? $variant->stock_quantity : $product->stock_quantity) + $item['quantity'],
-                    'reason' => 'Réception fournisseur',
-                    'reference' => $validated['reference'] ?? null,
-                    'supplier_id' => $validated['supplier_id'],
-                    'unit_cost' => $item['unit_cost'] ?? null,
-                    'notes' => $validated['notes'] ?? null,
-                    'user_id' => auth()->id(),
-                ]);
-
-                if ($variant) {
-                    $variant->increment('stock_quantity', $item['quantity']);
-                } else {
-                    $product->increment('stock_quantity', $item['quantity']);
-                }
+                StockMovement::createMovement(
+                    product: $product,
+                    type: StockMovement::TYPE_PURCHASE,
+                    quantity: (int) $item['quantity'],
+                    variant: $variant,
+                    unitPrice: isset($item['unit_cost']) ? (float) $item['unit_cost'] : null,
+                    reference: $supplier,
+                    notes: $this->movementNotes('Réception fournisseur', $validated['reference'] ?? null, $validated['notes'] ?? null),
+                );
 
                 // Mettre à jour le prix d'achat si fourni
-                if (!empty($item['unit_cost'])) {
+                if (! empty($item['unit_cost'])) {
                     if ($variant) {
                         $variant->update(['cost_price' => $item['unit_cost']]);
                     } else {
@@ -309,28 +300,29 @@ class StockController extends Controller
         $products = $query->orderBy('name')->paginate(50)->withQueryString();
 
         Inertia::setRootView('layouts.admin-inertia');
+
         return Inertia::render('Admin/Stock/Inventory', [
             'pageTitle' => 'Inventaire des stocks',
             'products' => [
-                'data'          => $products->map(fn ($p) => [
-                    'id'                => $p->id,
-                    'name'              => $p->name,
-                    'sku'               => $p->sku,
-                    'stock_quantity'    => $p->stock_quantity,
+                'data' => $products->map(fn ($p) => [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'sku' => $p->sku,
+                    'stock_quantity' => $p->stock_quantity,
                     'primary_image_url' => $p->primary_image_url ?? null,
-                    'variants_count'    => $p->variants->count(),
-                    'variants'          => $p->variants->map(fn ($v) => [
-                        'id'             => $v->id,
-                        'sku'            => $v->sku,
+                    'variants_count' => $p->variants->count(),
+                    'variants' => $p->variants->map(fn ($v) => [
+                        'id' => $v->id,
+                        'sku' => $v->sku,
                         'stock_quantity' => $v->stock_quantity,
                     ])->values(),
                 ])->values(),
-                'current_page'  => $products->currentPage(),
-                'last_page'     => $products->lastPage(),
-                'total'         => $products->total(),
+                'current_page' => $products->currentPage(),
+                'last_page' => $products->lastPage(),
+                'total' => $products->total(),
                 'prev_page_url' => $products->previousPageUrl(),
                 'next_page_url' => $products->nextPageUrl(),
-                'links'         => $products->linkCollection()->toArray(),
+                'links' => $products->linkCollection()->toArray(),
             ],
             'filters' => $request->only(['search', 'category_id']),
         ]);
@@ -351,30 +343,20 @@ class StockController extends Controller
 
         DB::transaction(function () use ($validated) {
             foreach ($validated['adjustments'] as $adj) {
-                $product = Product::findOrFail($adj['product_id']);
-                $variant = isset($adj['variant_id']) ? ProductVariant::find($adj['variant_id']) : null;
+                $product = Product::lockForUpdate()->findOrFail($adj['product_id']);
+                $variant = isset($adj['variant_id']) ? ProductVariant::lockForUpdate()->find($adj['variant_id']) : null;
 
-                $currentQty = $variant ? $variant->stock_quantity : $product->stock_quantity;
-                $newQty = $adj['new_quantity'];
-                $diff = $newQty - $currentQty;
+                $currentQty = (int) ($variant ? $variant->stock_quantity : $product->stock_quantity);
+                $diff = (int) $adj['new_quantity'] - $currentQty;
 
                 if ($diff !== 0) {
-                    StockMovement::create([
-                        'product_id' => $product->id,
-                        'product_variant_id' => $variant?->id,
-                        'type' => 'adjustment',
-                        'quantity' => $diff,
-                        'quantity_before' => $currentQty,
-                        'quantity_after' => $newQty,
-                        'reason' => $validated['reason'],
-                        'user_id' => auth()->id(),
-                    ]);
-
-                    if ($variant) {
-                        $variant->update(['stock_quantity' => $newQty]);
-                    } else {
-                        $product->update(['stock_quantity' => $newQty]);
-                    }
+                    StockMovement::createMovement(
+                        product: $product,
+                        type: StockMovement::TYPE_INVENTORY,
+                        quantity: $diff,
+                        variant: $variant,
+                        notes: $this->movementNotes($validated['reason']),
+                    );
                 }
             }
         });
@@ -401,24 +383,34 @@ class StockController extends Controller
             ->get();
 
         Inertia::setRootView('layouts.admin-inertia');
+
         return Inertia::render('Admin/Stock/Alerts', [
             'pageTitle' => 'Alertes de stock',
             'outOfStock' => $outOfStock->map(fn ($p) => [
-                'id'             => $p->id,
-                'name'           => $p->name,
-                'sku'            => $p->sku,
+                'id' => $p->id,
+                'name' => $p->name,
+                'sku' => $p->sku,
                 'stock_quantity' => $p->stock_quantity,
-                'category_name'  => $p->category?->name,
+                'category_name' => $p->category?->name,
             ])->values(),
             'lowStock' => $lowStock->map(fn ($p) => [
-                'id'                    => $p->id,
-                'name'                  => $p->name,
-                'sku'                   => $p->sku,
-                'stock_quantity'        => $p->stock_quantity,
+                'id' => $p->id,
+                'name' => $p->name,
+                'sku' => $p->sku,
+                'stock_quantity' => $p->stock_quantity,
                 'stock_alert_threshold' => $p->stock_alert_threshold,
-                'category_name'         => $p->category?->name,
+                'category_name' => $p->category?->name,
             ])->values(),
         ]);
     }
-}
 
+    /** Motif, référence et note réunis dans le champ `notes` du mouvement. */
+    private function movementNotes(string $reason, ?string $reference = null, ?string $notes = null): string
+    {
+        return collect([
+            $reason,
+            $reference ? "Réf. {$reference}" : null,
+            $notes,
+        ])->filter()->implode(' — ');
+    }
+}

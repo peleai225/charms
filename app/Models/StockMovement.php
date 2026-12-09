@@ -11,15 +11,25 @@ class StockMovement extends Model
 
     // Types de mouvements (doivent correspondre à l'ENUM de la migration)
     const TYPE_PURCHASE = 'purchase';         // Achat fournisseur (entrée)
+
     const TYPE_SALE = 'sale';                // Vente (sortie)
+
     const TYPE_RETURN_IN = 'return_in';      // Retour client (entrée) — annulation, etc.
+
     const TYPE_RETURN_OUT = 'return_out';    // Retour fournisseur (sortie)
+
     const TYPE_ADJUSTMENT_IN = 'adjustment_in';
+
     const TYPE_ADJUSTMENT_OUT = 'adjustment_out';
+
     const TYPE_TRANSFER_IN = 'transfer_in';
+
     const TYPE_TRANSFER_OUT = 'transfer_out';
+
     const TYPE_LOSS = 'loss';
+
     const TYPE_INVENTORY = 'inventory';
+
     // Alias pour compatibilité
     const TYPE_RETURN = 'return_in';
 
@@ -143,6 +153,9 @@ class StockMovement extends Model
         } else {
             $product->update(['stock_quantity' => $newStock]);
         }
+
+        // Point unique de notification : alertes de stock, caches admin
+        \App\Events\StockUpdated::dispatch($product, $variant, $movement);
 
         return $movement;
     }

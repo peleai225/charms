@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import axios from 'axios'
+import BookFields from '@/Components/Admin/Products/BookFields.vue'
 
 const props = defineProps({
     categories: Array,
@@ -14,6 +15,8 @@ const form = useForm({
     description: '',
     sku: '',
     barcode: '',
+    author: '',
+    publisher: '',
     purchase_price: '',
     sale_price: '',
     compare_price: '',
@@ -177,9 +180,10 @@ async function fillWithAi() {
                                 <p v-if="form.errors.sku" class="mt-1 text-[11px] text-red-500">{{ form.errors.sku }}</p>
                             </div>
                             <div>
-                                <label class="block text-xs font-medium text-gray-700 mb-1">Code-barres</label>
-                                <input v-model="form.barcode" type="text"
-                                    class="w-full h-9 px-3 text-[13px] font-mono border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">{{ $page.props.settings?.book_mode ? 'ISBN / Code-barres' : 'Code-barres' }}</label>
+                                <input v-model="form.barcode" type="text" :class="form.errors.barcode ? 'border-red-300' : 'border-gray-200'"
+                                    class="w-full h-9 px-3 text-[13px] font-mono border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <p v-if="form.errors.barcode" class="mt-1 text-[11px] text-red-500">{{ form.errors.barcode }}</p>
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Poids (kg)</label>
@@ -187,6 +191,7 @@ async function fillWithAi() {
                                     class="w-full h-9 px-3 text-[13px] border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                             </div>
                         </div>
+                        <BookFields :form="form" />
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
                             <div>
                                 <label class="block text-xs font-medium text-gray-700 mb-1">Quantité en stock <span class="text-red-500">*</span></label>

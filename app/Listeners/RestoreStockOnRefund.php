@@ -3,7 +3,6 @@
 namespace App\Listeners;
 
 use App\Events\OrderRefunded;
-use App\Events\StockUpdated;
 use App\Models\StockMovement;
 use Illuminate\Support\Facades\Log;
 
@@ -21,7 +20,7 @@ class RestoreStockOnRefund
         $refundRatio = $order->total > 0 ? ($refund->amount / (float) $order->total) : 0;
 
         foreach ($order->items as $item) {
-            if (!$item->product || !$item->product->track_stock) {
+            if (! $item->product || ! $item->product->track_stock) {
                 continue;
             }
 
@@ -33,20 +32,19 @@ class RestoreStockOnRefund
             }
 
             try {
-                $movement = StockMovement::createMovement(
+                StockMovement::createMovement(
                     product: $item->product,
                     type: StockMovement::TYPE_RETURN_IN,
                     quantity: $quantityToRestore,
                     variant: $item->productVariant,
                     unitPrice: $item->unit_price,
                     reference: $order,
-                    notes: "Remboursement #{$refund->refund_number} - Commande #{$order->order_number}" . ($refund->notes ? " - {$refund->notes}" : '')
+                    notes: "Remboursement #{$refund->refund_number} - Commande #{$order->order_number}".($refund->notes ? " - {$refund->notes}" : '')
                 );
 
                 // Mettre à jour la quantité remboursée de l'item
                 $item->increment('quantity_refunded', $quantityToRestore);
 
-                StockUpdated::dispatch($item->product, $item->productVariant, $movement);
             } catch (\Exception $e) {
                 Log::error('Erreur restauration stock lors remboursement', [
                     'order_id' => $order->id,

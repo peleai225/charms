@@ -49,7 +49,15 @@ class ShopController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('short_description', 'like', "%{$search}%")
-                    ->orWhere('sku', 'like', "%{$search}%");
+                    ->orWhere('sku', 'like', "%{$search}%")
+                    ->orWhere('author', 'like', "%{$search}%")
+                    ->orWhere('publisher', 'like', "%{$search}%");
+
+                // Recherche par ISBN, saisi avec ou sans tirets
+                $isbn = \App\Support\Isbn::normalize($search);
+                if ($isbn !== null && preg_match('/^[0-9]{8,13}$/', $isbn)) {
+                    $q->orWhere('barcode', $isbn);
+                }
             });
         }
 
@@ -136,6 +144,7 @@ class ShopController extends Controller
                     'slug' => $product->slug,
                     'price' => $product->sale_price,
                     'compare_price' => $product->compare_price,
+                    'author' => $product->author,
                     'stock' => $product->has_variants ? $product->variants->sum('stock_quantity') : $product->stock_quantity,
                     'allow_backorder' => (bool) $product->allow_backorder,
                     'has_variants' => $product->variants->isNotEmpty(),
@@ -234,6 +243,7 @@ class ShopController extends Controller
             'slug' => $p->slug,
             'price' => $p->sale_price,
             'compare_price' => $p->compare_price,
+            'author' => $p->author,
             'stock' => $p->has_variants ? $p->variants->sum('stock_quantity') : $p->stock_quantity,
             'allow_backorder' => (bool) $p->allow_backorder,
             'has_variants' => $p->variants->isNotEmpty(),
@@ -407,6 +417,7 @@ class ShopController extends Controller
             'slug' => $p->slug,
             'price' => $p->sale_price,
             'compare_price' => $p->compare_price,
+            'author' => $p->author,
             'stock' => $p->has_variants ? $p->variants->sum('stock_quantity') : $p->stock_quantity,
             'allow_backorder' => (bool) $p->allow_backorder,
             'has_variants' => $p->variants->isNotEmpty(),
@@ -448,6 +459,9 @@ class ShopController extends Controller
             'stock' => $product->has_variants ? $product->variants->sum('stock_quantity') : $product->stock_quantity,
             'allow_backorder' => (bool) $product->allow_backorder,
             'short_description' => $product->short_description,
+            'author' => $product->author,
+            'publisher' => $product->publisher,
+            'isbn' => $product->barcode && \App\Support\Isbn::looksLikeIsbn13($product->barcode) ? $product->barcode : null,
             'description' => $product->description,
             'weight' => $product->weight,
             'images' => $product->images->pluck('path')->toArray(),

@@ -20,6 +20,7 @@ const generalForm = useForm({
     social_twitter:          props.settings.social_twitter ?? '',
     social_whatsapp:          props.settings.social_whatsapp ?? '',
     whatsapp_order_enabled:   props.settings.whatsapp_order_enabled !== '0',
+    book_mode:                props.settings.book_mode === '1',
     social_tiktok:           props.settings.social_tiktok ?? '',
     primary_color:           props.settings.primary_color ?? '#6366f1',
     secondary_color:         props.settings.secondary_color ?? '#8b5cf6',
@@ -103,6 +104,22 @@ const textareaCls = 'w-full px-3 py-2 border border-gray-200 rounded-lg text-[13
                                 <label class="block text-[13px] font-medium text-gray-700 mb-1">WhatsApp</label>
                                 <input v-model="generalForm.social_whatsapp" type="text" placeholder="+225 XX XX XX XX XX" :class="inputCls">
                             </div>
+                        </div>
+
+                        <!-- Toggle Mode librairie -->
+                        <div class="flex items-center justify-between py-3 px-4 bg-gray-50 rounded-lg">
+                            <div>
+                                <p class="text-[13px] font-medium text-gray-900">Mode librairie</p>
+                                <p class="text-[11px] text-gray-500 mt-0.5">Champs ISBN, auteur et éditeur sur les fiches produit</p>
+                            </div>
+                            <button type="button" role="switch" :aria-checked="generalForm.book_mode"
+                                aria-label="Activer le mode librairie"
+                                @click="generalForm.book_mode = !generalForm.book_mode"
+                                :class="generalForm.book_mode ? 'bg-green-500' : 'bg-gray-300'"
+                                class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none shrink-0">
+                                <span :class="generalForm.book_mode ? 'translate-x-6' : 'translate-x-1'"
+                                    class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform"/>
+                            </button>
                         </div>
 
                         <!-- Toggle Commander sur WhatsApp -->

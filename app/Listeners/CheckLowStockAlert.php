@@ -8,7 +8,6 @@ use App\Models\ActivityLog;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\MailConfigService;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -18,7 +17,9 @@ class CheckLowStockAlert
     use InteractsWithQueue;
 
     public int $tries = 3;
+
     public int $backoff = 30;
+
     /**
      * Vérifie si le stock est bas et envoie une alerte
      */
@@ -27,25 +28,23 @@ class CheckLowStockAlert
         $product = $event->product;
         $variant = $event->variant;
 
-        // Déterminer le stock actuel
-        $currentStock = $variant ? $variant->stock_quantity : $product->stock_quantity;
-        $threshold = $variant?->stock_alert_threshold ?? $product->stock_alert_threshold;
+        $before = (int) $event->movement->stock_before;
+        $after = (int) $event->movement->stock_after;
+        $threshold = (int) ($variant?->stock_alert_threshold ?? $product->stock_alert_threshold);
 
-        // Vérifier si on est passé sous le seuil
-        if ($currentStock <= $threshold && $currentStock > 0) {
-            $this->sendLowStockAlert($product, $variant, $currentStock, $threshold);
-        }
-
-        // Vérifier si rupture de stock
-        if ($currentStock <= 0) {
+        // On n'alerte qu'au franchissement d'un seuil : pas à chaque vente
+        // suivante, ni lors d'un réapprovisionnement.
+        if ($before > 0 && $after <= 0) {
             $this->sendOutOfStockAlert($product, $variant, $threshold);
+        } elseif ($before > $threshold && $after <= $threshold && $after > 0) {
+            $this->sendLowStockAlert($product, $variant, $after, $threshold);
         }
     }
 
     protected function sendLowStockAlert($product, $variant, $currentStock, $threshold): void
     {
-        $productName = $variant 
-            ? "{$product->name} - {$variant->name}" 
+        $productName = $variant
+            ? "{$product->name} - {$variant->name}"
             : $product->name;
 
         ActivityLog::log(
@@ -62,8 +61,8 @@ class CheckLowStockAlert
 
     protected function sendOutOfStockAlert($product, $variant, $threshold): void
     {
-        $productName = $variant 
-            ? "{$product->name} - {$variant->name}" 
+        $productName = $variant
+            ? "{$product->name} - {$variant->name}"
             : $product->name;
 
         ActivityLog::log(
@@ -83,17 +82,17 @@ class CheckLowStockAlert
         try {
             // Récupérer l'email admin depuis les settings ou les utilisateurs admin
             $adminEmail = Setting::get('admin_email') ?: Setting::get('contact_email', config('mail.from.address'));
-            
-            if (!$adminEmail) {
+
+            if (! $adminEmail) {
                 // Fallback : prendre le premier admin
                 $admin = User::whereIn('role', ['admin', 'manager'])->first();
-                
+
                 if ($admin) {
                     $adminEmail = $admin->email;
                 }
             }
 
-            if (!$adminEmail) {
+            if (! $adminEmail) {
                 // Fallback final : email depuis config
                 $adminEmail = config('mail.from.address');
             }
@@ -101,7 +100,7 @@ class CheckLowStockAlert
             if ($adminEmail) {
                 // Configurer la connexion mail depuis les paramètres
                 MailConfigService::configureFromSettings();
-                
+
                 Mail::to($adminEmail)->send(
                     new LowStockAlert($product, $variant, $currentStock, $threshold, $isOutOfStock)
                 );
@@ -114,4 +113,3 @@ class CheckLowStockAlert
         }
     }
 }
-

@@ -33,29 +33,30 @@ class BarcodeController extends Controller
 
         $products = $query->orderBy('name')->paginate(30)->withQueryString();
 
-        $totalProducts  = Product::active()->count();
-        $withBarcode    = Product::active()->whereNotNull('barcode')->where('barcode', '!=', '')->count();
-        $withoutBarcode = Product::active()->where(fn($q) => $q->whereNull('barcode')->orWhere('barcode', ''))->count();
-        $totalVariants  = ProductVariant::count();
+        $totalProducts = Product::active()->count();
+        $withBarcode = Product::active()->whereNotNull('barcode')->where('barcode', '!=', '')->count();
+        $withoutBarcode = Product::active()->where(fn ($q) => $q->whereNull('barcode')->orWhere('barcode', ''))->count();
+        $totalVariants = ProductVariant::count();
 
         // Mapper les produits en tableaux plats
         $products->getCollection()->transform(function (Product $product) {
             return [
-                'id'                 => $product->id,
-                'name'               => $product->name,
-                'sku'                => $product->sku,
-                'barcode'            => $product->barcode,
+                'id' => $product->id,
+                'name' => $product->name,
+                'sku' => $product->sku,
+                'barcode' => $product->barcode,
                 'sale_price_formatted' => format_price($product->sale_price),
-                'primary_image_url'  => $product->primary_image_url,
-                'variants_count'     => $product->variants->count(),
-                'variants'           => $product->variants->map(function (ProductVariant $v) {
-                    $colorAttr = $v->attributeValues->first(fn($av) => $av->attribute && $av->attribute->slug === 'couleur');
+                'primary_image_url' => $product->primary_image_url,
+                'variants_count' => $product->variants->count(),
+                'variants' => $product->variants->map(function (ProductVariant $v) {
+                    $colorAttr = $v->attributeValues->first(fn ($av) => $av->attribute && $av->attribute->slug === 'couleur');
+
                     return [
-                        'id'                   => $v->id,
-                        'sku'                  => $v->sku,
-                        'barcode'              => $v->barcode,
-                        'label'                => $v->name ?: ($colorAttr?->value ?? 'Variante'),
-                        'color_code'           => $colorAttr?->color_code,
+                        'id' => $v->id,
+                        'sku' => $v->sku,
+                        'barcode' => $v->barcode,
+                        'label' => $v->name ?: ($colorAttr?->value ?? 'Variante'),
+                        'color_code' => $colorAttr?->color_code,
                         'sale_price_formatted' => $v->sale_price ? format_price($v->sale_price) : null,
                     ];
                 })->values()->all(),
@@ -63,12 +64,12 @@ class BarcodeController extends Controller
         });
 
         return Inertia::render('Admin/Barcodes/Index', [
-            'products'       => $products,
-            'totalProducts'  => $totalProducts,
-            'withBarcode'    => $withBarcode,
+            'products' => $products,
+            'totalProducts' => $totalProducts,
+            'withBarcode' => $withBarcode,
             'withoutBarcode' => $withoutBarcode,
-            'totalVariants'  => $totalVariants,
-            'filters'        => ['search' => $request->get('search', '')],
+            'totalVariants' => $totalVariants,
+            'filters' => ['search' => $request->get('search', '')],
         ]);
     }
 
@@ -95,14 +96,14 @@ class BarcodeController extends Controller
     public function generateQrCode(Product $product)
     {
         $url = route('shop.product', $product->slug);
-        
+
         // Générer le QR code en SVG
         $qrCodeSvg = QrCode::size(200)
             ->format('svg')
             ->generate($url);
-        
+
         // Convertir en base64 pour affichage inline
-        $qrCodeBase64 = 'data:image/svg+xml;base64,' . base64_encode($qrCodeSvg);
+        $qrCodeBase64 = 'data:image/svg+xml;base64,'.base64_encode($qrCodeSvg);
 
         return response()->json([
             'success' => true,
@@ -123,7 +124,7 @@ class BarcodeController extends Controller
     public function showQrCode(Product $product)
     {
         $url = route('shop.product', $product->slug);
-        
+
         return response(QrCode::size(300)->format('svg')->generate($url))
             ->header('Content-Type', 'image/svg+xml');
     }
@@ -134,19 +135,19 @@ class BarcodeController extends Controller
     public function printLabels(Request $request)
     {
         $productIds = $request->get('products', []);
-        
+
         // Gérer le cas où products est une chaîne (paramètre URL)
         if (is_string($productIds)) {
             $productIds = array_filter(explode(',', $productIds));
         }
-        
+
         // Accepte les anciens noms (standard/small/price_tag) ET les nouveaux (50x30, 40x12…)
         $formatMap = ['standard' => '50x30', 'small' => '40x12', 'price_tag' => '60x40'];
         $rawFormat = $request->get('format', '50x30');
         $labelFormat = $formatMap[$rawFormat] ?? $rawFormat;
 
-        $validFormats = ['50x30','40x30','60x40','80x50','40x12','50x15','57x32','a4'];
-        if (!in_array($labelFormat, $validFormats)) {
+        $validFormats = ['50x30', '40x30', '60x40', '80x50', '40x12', '50x15', '57x32', 'a4'];
+        if (! in_array($labelFormat, $validFormats)) {
             $labelFormat = '50x30';
         }
 
@@ -181,7 +182,7 @@ class BarcodeController extends Controller
             'code' => 'required|string',
         ]);
 
-        $code = trim($request->code);
+        $code = \App\Support\Isbn::normalize($request->code) ?? '';
 
         // Chercher dans les produits
         $product = Product::where('barcode', $code)
@@ -235,21 +236,25 @@ class BarcodeController extends Controller
     {
         try {
             if ($format === 'svg') {
-                $generator = new BarcodeGeneratorSVG();
-                return 'data:image/svg+xml;base64,' . base64_encode($generator->getBarcode($barcode, $generator::TYPE_EAN_13, 2, 60));
+                $generator = new BarcodeGeneratorSVG;
+
+                return 'data:image/svg+xml;base64,'.base64_encode($generator->getBarcode($barcode, $generator::TYPE_EAN_13, 2, 60));
             } else {
-                $generator = new BarcodeGeneratorPNG();
-                return 'data:image/png;base64,' . base64_encode($generator->getBarcode($barcode, $generator::TYPE_EAN_13, 2, 60));
+                $generator = new BarcodeGeneratorPNG;
+
+                return 'data:image/png;base64,'.base64_encode($generator->getBarcode($barcode, $generator::TYPE_EAN_13, 2, 60));
             }
         } catch (\Exception $e) {
             // Fallback avec code 128 si EAN-13 échoue
             try {
                 if ($format === 'svg') {
-                    $generator = new BarcodeGeneratorSVG();
-                    return 'data:image/svg+xml;base64,' . base64_encode($generator->getBarcode($barcode, $generator::TYPE_CODE_128, 2, 60));
+                    $generator = new BarcodeGeneratorSVG;
+
+                    return 'data:image/svg+xml;base64,'.base64_encode($generator->getBarcode($barcode, $generator::TYPE_CODE_128, 2, 60));
                 } else {
-                    $generator = new BarcodeGeneratorPNG();
-                    return 'data:image/png;base64,' . base64_encode($generator->getBarcode($barcode, $generator::TYPE_CODE_128, 2, 60));
+                    $generator = new BarcodeGeneratorPNG;
+
+                    return 'data:image/png;base64,'.base64_encode($generator->getBarcode($barcode, $generator::TYPE_CODE_128, 2, 60));
                 }
             } catch (\Exception $e2) {
                 return '';
@@ -264,12 +269,12 @@ class BarcodeController extends Controller
     {
         $prefix = '200'; // Préfixe pour codes internes
         $number = str_pad(mt_rand(1, 999999999), 9, '0', STR_PAD_LEFT);
-        $code = $prefix . $number;
+        $code = $prefix.$number;
 
         // Calculer le chiffre de contrôle
         $checkDigit = $this->calculateEAN13CheckDigit($code);
 
-        $ean13 = $code . $checkDigit;
+        $ean13 = $code.$checkDigit;
 
         // Vérifier unicité
         if (Product::where('barcode', $ean13)->exists()) {
@@ -288,6 +293,7 @@ class BarcodeController extends Controller
         for ($i = 0; $i < 12; $i++) {
             $sum += (int) $code[$i] * ($i % 2 === 0 ? 1 : 3);
         }
+
         return (10 - ($sum % 10)) % 10;
     }
 
@@ -314,4 +320,3 @@ class BarcodeController extends Controller
         return back()->with('success', "{$count} code(s)-barres généré(s).");
     }
 }
-

@@ -10,6 +10,8 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
+use App\Rules\ValidIsbn;
+use App\Support\Isbn;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -101,12 +103,16 @@ class ProductController extends Controller
      */
     public function store(Request $request)
     {
+        $request->merge(['barcode' => Isbn::normalize($request->input('barcode'))]);
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'short_description' => 'nullable|string|max:500',
             'description' => 'nullable|string',
             'sku' => 'required|string|unique:products',
-            'barcode' => 'nullable|string|unique:products',
+            'barcode' => ['nullable', 'string', 'unique:products', new ValidIsbn],
+            'author' => 'nullable|string|max:255',
+            'publisher' => 'nullable|string|max:255',
             'purchase_price' => 'required|numeric|min:0',
             'sale_price' => 'required|numeric|min:0',
             'compare_price' => 'nullable|numeric|min:0',
@@ -203,6 +209,8 @@ class ProductController extends Controller
             'name' => $product->name,
             'sku' => $product->sku,
             'barcode' => $product->barcode,
+            'author' => $product->author,
+            'publisher' => $product->publisher,
             'short_description' => $product->short_description,
             'description' => $product->description,
             'purchase_price' => $product->purchase_price,
@@ -276,6 +284,8 @@ class ProductController extends Controller
             'name' => $product->name,
             'sku' => $product->sku,
             'barcode' => $product->barcode,
+            'author' => $product->author,
+            'publisher' => $product->publisher,
             'short_description' => $product->short_description,
             'description' => $product->description,
             'purchase_price' => $product->purchase_price,
@@ -312,12 +322,16 @@ class ProductController extends Controller
      */
     public function update(Request $request, Product $product)
     {
+        $request->merge(['barcode' => Isbn::normalize($request->input('barcode'))]);
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'short_description' => 'nullable|string|max:500',
             'description' => 'nullable|string',
             'sku' => 'required|string|unique:products,sku,'.$product->id,
-            'barcode' => 'nullable|string|unique:products,barcode,'.$product->id,
+            'barcode' => ['nullable', 'string', 'unique:products,barcode,'.$product->id, new ValidIsbn],
+            'author' => 'nullable|string|max:255',
+            'publisher' => 'nullable|string|max:255',
             'purchase_price' => 'required|numeric|min:0',
             'sale_price' => 'required|numeric|min:0',
             'compare_price' => 'nullable|numeric|min:0',

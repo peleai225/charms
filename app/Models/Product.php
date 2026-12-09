@@ -21,6 +21,8 @@ class Product extends Model
         'description',
         'sku',
         'barcode',
+        'author',
+        'publisher',
         'qr_code',
         'purchase_price',
         'sale_price',
@@ -140,6 +142,14 @@ class Product extends Model
     }
 
     // ========== SCOPES ==========
+
+    /**
+     * Code-barres normalisé (ISBN : sans tirets ni espaces, ISBN-10 converti en 13).
+     */
+    public function setBarcodeAttribute(?string $value): void
+    {
+        $this->attributes['barcode'] = \App\Support\Isbn::normalize($value);
+    }
 
     public function scopeActive($query)
     {

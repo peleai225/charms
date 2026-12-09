@@ -7,7 +7,6 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\StockMovement;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -27,6 +26,8 @@ class PosService
      */
     public function scan(string $code): array
     {
+        $code = \App\Support\Isbn::normalize($code) ?? '';
+
         $product = Product::where('barcode', $code)
             ->orWhere('sku', $code)
             ->first();
@@ -71,7 +72,7 @@ class PosService
 
         return [
             'found' => false,
-            'message' => 'Produit non trouvé pour le code: ' . $code,
+            'message' => 'Produit non trouvé pour le code: '.$code,
         ];
     }
 
@@ -83,7 +84,7 @@ class PosService
     public function addToCart(int $productId, ?int $variantId, int $quantity = 1): array
     {
         $cart = session('pos_cart', []);
-        $key = $productId . '-' . ($variantId ?? 0);
+        $key = $productId.'-'.($variantId ?? 0);
 
         if (isset($cart[$key])) {
             $cart[$key]['quantity'] += $quantity;
@@ -254,7 +255,7 @@ class PosService
     {
         $cart = $this->syncFlashPrices();
         $items = collect($cart)->values();
-        $subtotal = $items->sum(fn($item) => $item['price'] * $item['quantity']);
+        $subtotal = $items->sum(fn ($item) => $item['price'] * $item['quantity']);
         $count = $items->sum('quantity');
 
         return [
@@ -287,10 +288,10 @@ class PosService
         DB::beginTransaction();
 
         try {
-            $subtotal = collect($cart)->sum(fn($item) => $item['price'] * $item['quantity']);
+            $subtotal = collect($cart)->sum(fn ($item) => $item['price'] * $item['quantity']);
 
             $order = Order::create([
-                'order_number' => 'POS-' . date('Ymd') . '-' . strtoupper(substr(md5(uniqid()), 0, 6)),
+                'order_number' => 'POS-'.date('Ymd').'-'.strtoupper(substr(md5(uniqid()), 0, 6)),
                 'customer_id' => $data['customer_id'] ?? null,
                 'status' => 'delivered',
                 'payment_status' => 'paid',
@@ -342,7 +343,7 @@ class PosService
 
             $amountReceived = 0;
             $change = 0;
-            if ($data['payment_method'] === 'cash' && !empty($data['amount_received'])) {
+            if ($data['payment_method'] === 'cash' && ! empty($data['amount_received'])) {
                 $amountReceived = (float) $data['amount_received'];
                 $change = $amountReceived - $subtotal;
             }
@@ -357,12 +358,12 @@ class PosService
                 'order' => $order,
                 'change' => $change,
                 'change_formatted' => format_price(max(0, $change)),
-                'receipt_url' => route('admin.scanner.receipt', ['order' => $order->id]) . '?' . $receiptParams,
+                'receipt_url' => route('admin.scanner.receipt', ['order' => $order->id]).'?'.$receiptParams,
             ];
 
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('POS checkout error: ' . $e->getMessage());
+            Log::error('POS checkout error: '.$e->getMessage());
             throw $e;
         }
     }
@@ -379,7 +380,8 @@ class PosService
 
         return StockMovement::createMovement(
             product: $product,
-            type: $type,
+            // Types de l'écran scanner (in/out/adjustment) → valeurs de la table
+            type: $signedQuantity < 0 ? StockMovement::TYPE_ADJUSTMENT_OUT : StockMovement::TYPE_ADJUSTMENT_IN,
             quantity: $signedQuantity,
             variant: $variant,
             notes: $notes ?? 'Mouvement via scanner'
@@ -392,7 +394,7 @@ class PosService
     private function decrementStock(array $item, Order $order): void
     {
         $product = Product::find($item['product_id']);
-        if (!$product || !$product->track_stock) {
+        if (! $product || ! $product->track_stock) {
             return;
         }
 

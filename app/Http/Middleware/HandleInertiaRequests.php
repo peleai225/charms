@@ -58,25 +58,27 @@ class HandleInertiaRequests extends Middleware
             // Site settings (cached)
             'settings' => fn () => cache()->remember('site_settings', 300, function () {
                 return [
-                    'site_name'          => \App\Models\Setting::get('site_name', config('app.name', 'Chamse')),
-                    'site_description'   => \App\Models\Setting::get('site_description'),
-                    'logo'               => \App\Models\Setting::get('logo'),
-                    'favicon'            => \App\Models\Setting::get('favicon'),
+                    'site_name' => \App\Models\Setting::get('site_name', config('app.name', 'Chamse')),
+                    'site_description' => \App\Models\Setting::get('site_description'),
+                    'logo' => \App\Models\Setting::get('logo'),
+                    'favicon' => \App\Models\Setting::get('favicon'),
                     // Mêmes valeurs que les variables CSS du thème (ThemeColors)
-                    'primary_color'      => \App\Support\ThemeColors::hex(\App\Models\Setting::get('primary_color'), \App\Support\ThemeColors::DEFAULTS['primary']),
-                    'secondary_color'    => \App\Support\ThemeColors::hex(\App\Models\Setting::get('secondary_color'), \App\Support\ThemeColors::DEFAULTS['secondary']),
-                    'accent_color'       => \App\Support\ThemeColors::hex(\App\Models\Setting::get('accent_color'), \App\Support\ThemeColors::DEFAULTS['accent']),
-                    'theme_mode'         => \App\Models\Setting::get('theme_mode', 'light'),
-                    'footer_text'        => \App\Models\Setting::get('footer_text'),
-                    'contact_phone'      => \App\Models\Setting::get('contact_phone'),
-                    'contact_email'      => \App\Models\Setting::get('contact_email'),
-                    'contact_address'    => \App\Models\Setting::get('contact_address'),
-                    'currency_symbol'    => \App\Models\Setting::get('currency_symbol', 'F CFA'),
-                    'social_whatsapp'         => \App\Models\Setting::get('social_whatsapp'),
-                    'social_facebook'         => \App\Models\Setting::get('social_facebook'),
-                    'social_instagram'        => \App\Models\Setting::get('social_instagram'),
-                    'whatsapp_order_enabled'  => \App\Models\Setting::get('whatsapp_order_enabled', '1'),
-                    'image_search_enabled'    => (bool) \App\Models\Setting::get('ai_api_key')
+                    'primary_color' => \App\Support\ThemeColors::hex(\App\Models\Setting::get('primary_color'), \App\Support\ThemeColors::DEFAULTS['primary']),
+                    'secondary_color' => \App\Support\ThemeColors::hex(\App\Models\Setting::get('secondary_color'), \App\Support\ThemeColors::DEFAULTS['secondary']),
+                    'accent_color' => \App\Support\ThemeColors::hex(\App\Models\Setting::get('accent_color'), \App\Support\ThemeColors::DEFAULTS['accent']),
+                    'theme_mode' => \App\Models\Setting::get('theme_mode', 'light'),
+                    'footer_text' => \App\Models\Setting::get('footer_text'),
+                    'contact_phone' => \App\Models\Setting::get('contact_phone'),
+                    'contact_email' => \App\Models\Setting::get('contact_email'),
+                    'contact_address' => \App\Models\Setting::get('contact_address'),
+                    'currency_symbol' => \App\Models\Setting::get('currency_symbol', 'F CFA'),
+                    'social_whatsapp' => \App\Models\Setting::get('social_whatsapp'),
+                    'social_facebook' => \App\Models\Setting::get('social_facebook'),
+                    'social_instagram' => \App\Models\Setting::get('social_instagram'),
+                    'whatsapp_order_enabled' => \App\Models\Setting::get('whatsapp_order_enabled', '1'),
+                    // Mode librairie : champs ISBN / auteur / éditeur dans l'admin
+                    'book_mode' => \App\Models\Setting::get('book_mode', '0') === '1',
+                    'image_search_enabled' => (bool) \App\Models\Setting::get('ai_api_key')
                         && \App\Models\Setting::get('ai_image_search_enabled', '1') === '1',
                 ];
             }),
@@ -89,17 +91,17 @@ class HandleInertiaRequests extends Middleware
                     ->ordered()
                     ->take(10)
                     ->get()
-                    ->map(fn($c) => [
-                        'id'       => $c->id,
-                        'name'     => $c->name,
-                        'slug'     => $c->slug,
-                        'image'    => $c->image,
-                        'children' => $c->children->map(fn($ch) => [
-                            'id'       => $ch->id,
-                            'name'     => $ch->name,
-                            'slug'     => $ch->slug,
-                            'children' => $ch->children->map(fn($gc) => [
-                                'id'   => $gc->id,
+                    ->map(fn ($c) => [
+                        'id' => $c->id,
+                        'name' => $c->name,
+                        'slug' => $c->slug,
+                        'image' => $c->image,
+                        'children' => $c->children->map(fn ($ch) => [
+                            'id' => $ch->id,
+                            'name' => $ch->name,
+                            'slug' => $ch->slug,
+                            'children' => $ch->children->map(fn ($gc) => [
+                                'id' => $gc->id,
                                 'name' => $gc->name,
                                 'slug' => $gc->slug,
                             ])->values()->toArray(),
@@ -119,19 +121,20 @@ class HandleInertiaRequests extends Middleware
 
             // Bannières globales (announcement_bar + popup_center) — toutes les pages
             'banners' => fn () => cache()->remember('banners_global', 120, function () {
-                $fmt = fn($b) => [
-                    'id'               => $b->id,
-                    'title'            => $b->title,
-                    'subtitle'         => $b->subtitle,
-                    'description'      => $b->description,
-                    'link'             => $b->link,
-                    'button_text'      => $b->button_text,
-                    'image_url'        => $b->image_url,
+                $fmt = fn ($b) => [
+                    'id' => $b->id,
+                    'title' => $b->title,
+                    'subtitle' => $b->subtitle,
+                    'description' => $b->description,
+                    'link' => $b->link,
+                    'button_text' => $b->button_text,
+                    'image_url' => $b->image_url,
                     'background_color' => $b->background_color,
-                    'text_color'       => $b->text_color,
-                    'ends_at'          => $b->ends_at?->toIso8601String(),
-                    'show_countdown'   => (bool) $b->show_countdown,
+                    'text_color' => $b->text_color,
+                    'ends_at' => $b->ends_at?->toIso8601String(),
+                    'show_countdown' => (bool) $b->show_countdown,
                 ];
+
                 return [
                     'announcement' => \App\Models\Banner::active()
                         ->position('announcement_bar')

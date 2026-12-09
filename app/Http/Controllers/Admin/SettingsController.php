@@ -7,8 +7,6 @@ use App\Models\Setting;
 use App\Support\HomeEngagements;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Artisan;
 use Inertia\Inertia;
 
 class SettingsController extends Controller
@@ -21,8 +19,9 @@ class SettingsController extends Controller
         $settings = $this->publicSettings();
 
         Inertia::setRootView('layouts.admin-inertia');
+
         return Inertia::render('Admin/Settings/Index', [
-            'settings'  => $settings,
+            'settings' => $settings,
             'activeTab' => 'general',
         ]);
     }
@@ -55,14 +54,15 @@ class SettingsController extends Controller
             'secondary_color' => 'nullable|string|max:7',
             'accent_color' => 'nullable|string|max:7',
             'theme_mode' => 'nullable|in:light,dark,auto',
-            'pos_receipt_auto_print'   => 'boolean',
-            'whatsapp_order_enabled'   => 'boolean',
+            'pos_receipt_auto_print' => 'boolean',
+            'whatsapp_order_enabled' => 'boolean',
+            'book_mode' => 'boolean',
             // Fidélité
             'loyalty_points_per_1000' => 'nullable|integer|min:0|max:1000',
-            'loyalty_points_value'    => 'nullable|integer|min:0',
+            'loyalty_points_value' => 'nullable|integer|min:0',
             // Tracking & Analytics
-            'ga4_id'          => 'nullable|string|max:30',
-            'meta_pixel_id'   => 'nullable|string|max:30',
+            'ga4_id' => 'nullable|string|max:30',
+            'meta_pixel_id' => 'nullable|string|max:30',
             'tiktok_pixel_id' => 'nullable|string|max:30',
         ]);
 
@@ -80,7 +80,7 @@ class SettingsController extends Controller
 
         // Sauvegarder les autres paramètres
         foreach ($validated as $key => $value) {
-            if (!in_array($key, ['logo', 'favicon'])) {
+            if (! in_array($key, ['logo', 'favicon'])) {
                 $this->setSetting($key, is_bool($value) ? ($value ? '1' : '0') : $value);
             }
         }
@@ -99,8 +99,9 @@ class SettingsController extends Controller
         $settings = $this->publicSettings();
 
         Inertia::setRootView('layouts.admin-inertia');
+
         return Inertia::render('Admin/Settings/Index', [
-            'settings'  => $settings,
+            'settings' => $settings,
             'activeTab' => 'shipping',
         ]);
     }
@@ -124,7 +125,7 @@ class SettingsController extends Controller
         $this->setSetting('shipping_enabled', $request->boolean('shipping_enabled') ? '1' : '0');
         $this->setSetting('free_shipping_threshold', $validated['free_shipping_threshold'] ?? null);
         $this->setSetting('flat_rate_shipping', $validated['flat_rate_shipping'] ?? null);
-        
+
         if (isset($validated['shipping_zones'])) {
             $this->setSetting('shipping_zones', json_encode($validated['shipping_zones']));
         }
@@ -143,8 +144,9 @@ class SettingsController extends Controller
         $settings = $this->publicSettings();
 
         Inertia::setRootView('layouts.admin-inertia');
+
         return Inertia::render('Admin/Settings/Index', [
-            'settings'  => $settings,
+            'settings' => $settings,
             'activeTab' => 'payment',
         ]);
     }
@@ -155,30 +157,30 @@ class SettingsController extends Controller
     public function updatePayment(Request $request)
     {
         $validated = $request->validate([
-            'payment_cod_enabled'         => 'boolean',
+            'payment_cod_enabled' => 'boolean',
             'payment_moneyfusion_enabled' => 'boolean',
-            'moneyfusion_api_url'         => 'nullable|url',
-            'moneyfusion_api_key'         => 'nullable|string',
-            'payment_jeko_enabled'        => 'boolean',
-            'jeko_api_key'                => 'nullable|string|max:255',
-            'jeko_api_key_id'             => 'nullable|string|max:255',
-            'jeko_store_id'               => 'nullable|string|max:255',
-            'jeko_webhook_secret'         => 'nullable|string|max:255',
+            'moneyfusion_api_url' => 'nullable|url',
+            'moneyfusion_api_key' => 'nullable|string',
+            'payment_jeko_enabled' => 'boolean',
+            'jeko_api_key' => 'nullable|string|max:255',
+            'jeko_api_key_id' => 'nullable|string|max:255',
+            'jeko_store_id' => 'nullable|string|max:255',
+            'jeko_webhook_secret' => 'nullable|string|max:255',
         ]);
 
         $this->setSetting('payment_cod_enabled', $request->boolean('payment_cod_enabled') ? '1' : '0');
         $this->setSetting('payment_moneyfusion_enabled', $request->boolean('payment_moneyfusion_enabled') ? '1' : '0');
         $this->setSetting('payment_jeko_enabled', $request->boolean('payment_jeko_enabled') ? '1' : '0');
 
-        if (!empty($validated['moneyfusion_api_url'])) {
+        if (! empty($validated['moneyfusion_api_url'])) {
             $this->setSetting('moneyfusion_api_url', $validated['moneyfusion_api_url']);
         }
-        if (!empty($validated['moneyfusion_api_key'])) {
+        if (! empty($validated['moneyfusion_api_key'])) {
             $this->setSetting('moneyfusion_api_key', $validated['moneyfusion_api_key']);
         }
 
         foreach (['jeko_api_key', 'jeko_api_key_id', 'jeko_store_id', 'jeko_webhook_secret'] as $key) {
-            if (!empty($validated[$key])) {
+            if (! empty($validated[$key])) {
                 $this->setSetting($key, $validated[$key]);
             }
         }
@@ -196,8 +198,9 @@ class SettingsController extends Controller
         $settings = $this->publicSettings();
 
         Inertia::setRootView('layouts.admin-inertia');
+
         return Inertia::render('Admin/Settings/Index', [
-            'settings'  => $settings,
+            'settings' => $settings,
             'activeTab' => 'emails',
         ]);
     }
@@ -240,9 +243,9 @@ class SettingsController extends Controller
     public function testJeko(Request $request)
     {
         $request->validate([
-            'api_key'    => 'required|string',
+            'api_key' => 'required|string',
             'api_key_id' => 'required|string',
-            'store_id'   => 'nullable|string',
+            'store_id' => 'nullable|string',
         ]);
 
         // Injecter les valeurs reçues dans le service pour tester avant sauvegarde
@@ -253,8 +256,8 @@ class SettingsController extends Controller
         }
         \App\Models\Setting::clearCache();
 
-        $service = new \App\Services\JekoAfricaService();
-        $result  = $service->testConnection();
+        $service = new \App\Services\JekoAfricaService;
+        $result = $service->testConnection();
 
         return response()->json($result);
     }
@@ -265,7 +268,7 @@ class SettingsController extends Controller
     public function testMoneyFusion(Request $request)
     {
         try {
-            $service = new \App\Services\MoneyFusionService();
+            $service = new \App\Services\MoneyFusionService;
             $result = $service->testConnection();
 
             if ($result['success']) {
@@ -274,8 +277,9 @@ class SettingsController extends Controller
                 return back()->with('error', $result['message']);
             }
         } catch (\Exception $e) {
-            \Log::error('Test MoneyFusion error: ' . $e->getMessage());
-            return back()->with('error', 'Erreur lors du test: ' . $e->getMessage());
+            \Log::error('Test MoneyFusion error: '.$e->getMessage());
+
+            return back()->with('error', 'Erreur lors du test: '.$e->getMessage());
         }
     }
 
@@ -293,16 +297,16 @@ class SettingsController extends Controller
             \App\Services\MailConfigService::configureFromSettings();
 
             // Envoyer un email de test
-            \Illuminate\Support\Facades\Mail::to($request->test_email)->send(new \App\Mail\TestEmail());
+            \Illuminate\Support\Facades\Mail::to($request->test_email)->send(new \App\Mail\TestEmail);
 
             return back()->with('success', "Email de test envoyé avec succès à {$request->test_email} !");
         } catch (\Exception $e) {
-            \Log::error('Test email error: ' . $e->getMessage());
-            
-            $errorMessage = config('app.debug') 
-                ? 'Erreur : ' . $e->getMessage() 
+            \Log::error('Test email error: '.$e->getMessage());
+
+            $errorMessage = config('app.debug')
+                ? 'Erreur : '.$e->getMessage()
                 : 'Erreur lors de l\'envoi de l\'email de test. Vérifiez votre configuration SMTP.';
-            
+
             return back()->with('error', $errorMessage);
         }
     }
@@ -315,8 +319,9 @@ class SettingsController extends Controller
         $settings = $this->publicSettings();
 
         Inertia::setRootView('layouts.admin-inertia');
+
         return Inertia::render('Admin/Settings/Index', [
-            'settings'  => $settings,
+            'settings' => $settings,
             'activeTab' => 'pos',
         ]);
     }
@@ -327,14 +332,14 @@ class SettingsController extends Controller
     public function updatePos(Request $request)
     {
         $request->validate([
-            'pos_printer_enabled'    => 'boolean',
-            'pos_printer_type'       => 'nullable|in:network,usb',
-            'pos_printer_ip'         => 'nullable|string|max:255',
-            'pos_printer_port'       => 'nullable|integer|min:1|max:65535',
-            'pos_printer_width'      => 'nullable|in:48,32',
+            'pos_printer_enabled' => 'boolean',
+            'pos_printer_type' => 'nullable|in:network,usb',
+            'pos_printer_ip' => 'nullable|string|max:255',
+            'pos_printer_port' => 'nullable|integer|min:1|max:65535',
+            'pos_printer_width' => 'nullable|in:48,32',
             'pos_receipt_auto_print' => 'boolean',
-            'pos_auto_cut'           => 'boolean',
-            'pos_cash_drawer'        => 'boolean',
+            'pos_auto_cut' => 'boolean',
+            'pos_cash_drawer' => 'boolean',
         ]);
 
         $booleans = ['pos_printer_enabled', 'pos_receipt_auto_print', 'pos_auto_cut', 'pos_cash_drawer'];
@@ -360,19 +365,21 @@ class SettingsController extends Controller
     {
         $request->validate([
             'type' => 'required|in:network,usb',
-            'ip'   => 'required|string|max:255',
+            'ip' => 'required|string|max:255',
             'port' => 'nullable|integer',
         ]);
 
         if ($request->type === 'network') {
-            $ip   = $request->ip;
+            $ip = $request->ip;
             $port = (int) ($request->port ?? 9100);
 
             $connection = @fsockopen($ip, $port, $errno, $errstr, 3);
             if ($connection) {
                 fclose($connection);
+
                 return response()->json(['success' => true, 'message' => "Imprimante joignable à {$ip}:{$port}"]);
             }
+
             return response()->json(['success' => false, 'message' => "Impossible de joindre {$ip}:{$port} — {$errstr}"]);
         }
 
@@ -388,8 +395,9 @@ class SettingsController extends Controller
         $settings = $this->publicSettings();
 
         Inertia::setRootView('layouts.admin-inertia');
+
         return Inertia::render('Admin/Settings/Index', [
-            'settings'  => $settings,
+            'settings' => $settings,
             'activeTab' => 'notifications',
         ]);
     }
@@ -400,11 +408,11 @@ class SettingsController extends Controller
     public function updateNotifications(Request $request)
     {
         $request->validate([
-            'elevenlabs_api_key'  => 'nullable|string|max:255',
+            'elevenlabs_api_key' => 'nullable|string|max:255',
             'elevenlabs_voice_id' => 'nullable|string|max:255',
         ]);
 
-        $this->setSetting('elevenlabs_api_key',  trim($request->input('elevenlabs_api_key', '')));
+        $this->setSetting('elevenlabs_api_key', trim($request->input('elevenlabs_api_key', '')));
         $this->setSetting('elevenlabs_voice_id', trim($request->input('elevenlabs_voice_id', '')));
 
         Setting::clearCache();
@@ -532,4 +540,3 @@ class SettingsController extends Controller
         Setting::set($key, $value);
     }
 }
-

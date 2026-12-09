@@ -3,7 +3,6 @@
 namespace App\Listeners;
 
 use App\Events\OrderPaid;
-use App\Events\StockUpdated;
 use App\Models\StockMovement;
 
 class DecrementStockOnOrder
@@ -18,11 +17,11 @@ class DecrementStockOnOrder
         $order = $event->order;
 
         foreach ($order->items as $item) {
-            if (!$item->product || !$item->product->track_stock) {
+            if (! $item->product || ! $item->product->track_stock) {
                 continue;
             }
 
-            $movement = StockMovement::createMovement(
+            StockMovement::createMovement(
                 product: $item->product,
                 type: StockMovement::TYPE_SALE,
                 quantity: -$item->quantity, // Négatif pour sortie
@@ -32,9 +31,6 @@ class DecrementStockOnOrder
                 notes: "Commande #{$order->order_number}"
             );
 
-            // Déclencher l'événement de mise à jour du stock
-            StockUpdated::dispatch($item->product, $item->productVariant, $movement);
         }
     }
 }
-

@@ -229,6 +229,7 @@ const stars = computed(() => {
                   class="mb-1.5 line-clamp-2 min-h-10 text-sm font-medium leading-5 text-slate-800 hover:text-primary-700">
                 {{ product.name }}
             </Link>
+            <p v-if="product.author" class="-mt-1 mb-1.5 truncate text-xs text-slate-500">{{ product.author }}</p>
 
             <!-- Prix : prix barré à côté, ou dessous si la carte est étroite -->
             <div class="mt-auto flex flex-wrap items-baseline gap-x-2">

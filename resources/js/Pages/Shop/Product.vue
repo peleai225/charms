@@ -270,6 +270,22 @@ const stars = (n) => Array.from({ length: 5 }, (_, i) => i < Math.round(n));
                     <p v-if="product.category" class="text-xs font-semibold text-primary-600 uppercase tracking-wider mb-1">{{ product.category.name }}</p>
                     <h1 class="text-2xl md:text-3xl font-bold text-slate-900 mb-3 leading-tight">{{ product.name }}</h1>
 
+                    <!-- Informations livre (si renseignées) -->
+                    <dl v-if="product.author || product.publisher || product.isbn" class="mb-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                        <template v-if="product.author">
+                            <dt class="text-slate-500">Auteur</dt>
+                            <dd class="font-medium text-slate-800">{{ product.author }}</dd>
+                        </template>
+                        <template v-if="product.publisher">
+                            <dt class="text-slate-500">Éditeur</dt>
+                            <dd class="text-slate-800">{{ product.publisher }}</dd>
+                        </template>
+                        <template v-if="product.isbn">
+                            <dt class="text-slate-500">ISBN</dt>
+                            <dd class="font-mono text-slate-800">{{ product.isbn }}</dd>
+                        </template>
+                    </dl>
+
                     <!-- Avis inline -->
                     <div v-if="product.review_count > 0" class="flex items-center gap-2 mb-4">
                         <div class="flex gap-0.5">

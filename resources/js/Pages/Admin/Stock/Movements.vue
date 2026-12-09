@@ -37,19 +37,29 @@ function resetFilters() {
 watch([productId, type, startDate, endDate], () => applyFilters())
 
 const TYPE_LABELS = {
-    in: 'Entrée',
-    out: 'Sortie',
-    adjustment: 'Ajustement',
-    return: 'Retour',
-    transfer: 'Transfert',
+    purchase: 'Achat fournisseur',
+    sale: 'Vente',
+    return_in: 'Retour client',
+    return_out: 'Retour fournisseur',
+    adjustment_in: 'Ajustement +',
+    adjustment_out: 'Ajustement −',
+    transfer_in: 'Transfert entrant',
+    transfer_out: 'Transfert sortant',
+    loss: 'Perte / casse',
+    inventory: 'Inventaire',
 }
 
 const TYPE_CLASSES = {
-    in: 'bg-green-50 text-green-700',
-    out: 'bg-red-50 text-red-700',
-    adjustment: 'bg-purple-50 text-purple-700',
-    return: 'bg-blue-50 text-blue-700',
-    transfer: 'bg-amber-50 text-amber-700',
+    purchase: 'bg-green-50 text-green-700',
+    sale: 'bg-red-50 text-red-700',
+    return_in: 'bg-blue-50 text-blue-700',
+    return_out: 'bg-blue-50 text-blue-700',
+    adjustment_in: 'bg-purple-50 text-purple-700',
+    adjustment_out: 'bg-purple-50 text-purple-700',
+    transfer_in: 'bg-amber-50 text-amber-700',
+    transfer_out: 'bg-amber-50 text-amber-700',
+    loss: 'bg-red-50 text-red-700',
+    inventory: 'bg-gray-100 text-gray-700',
 }
 
 function typeLabel(t) { return TYPE_LABELS[t] ?? t }
@@ -98,11 +108,7 @@ function typeClass(t) { return TYPE_CLASSES[t] ?? 'bg-gray-50 text-gray-700' }
                 <select v-model="type"
                     class="h-9 px-3 text-[13px] border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600">
                     <option value="">Tous les types</option>
-                    <option value="in">Entrée</option>
-                    <option value="out">Sortie</option>
-                    <option value="adjustment">Ajustement</option>
-                    <option value="return">Retour</option>
-                    <option value="transfer">Transfert</option>
+                    <option v-for="(label, value) in TYPE_LABELS" :key="value" :value="value">{{ label }}</option>
                 </select>
 
                 <!-- Dates -->

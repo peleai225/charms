@@ -21,7 +21,7 @@ const submit = () => {
 </script>
 
 <template>
-    <AuthLayout title="Bon retour 👋" subtitle="Connectez-vous à votre espace client">
+    <AuthLayout page-title="Connexion" title="Bon retour 👋" subtitle="Connectez-vous à votre espace client">
 
         <!-- Flash success (ex: email vérifié) -->
         <div v-if="status" class="mb-5 px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm rounded-xl flex items-center gap-2">

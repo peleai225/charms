@@ -4,6 +4,8 @@ import { computed } from 'vue';
 
 defineProps({
     title: String,
+    // Titre d'onglet / Google quand le titre affiché est une formule d'accueil
+    pageTitle: String,
     subtitle: String,
 });
 
@@ -14,7 +16,7 @@ const logoPath = computed(() => page.props.settings?.logo || null);
 
 <template>
     <div class="min-h-screen flex">
-        <Head :title="title" />
+        <Head :title="pageTitle || title" />
 
         <!-- Gauche : formulaire -->
         <div class="w-full lg:w-[45%] flex flex-col justify-center px-8 sm:px-14 lg:px-16 py-12 bg-white">

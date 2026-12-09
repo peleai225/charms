@@ -21,7 +21,16 @@ class HandleInertiaRequests extends Middleware
      */
     public function version(Request $request): ?string
     {
-        return parent::version($request);
+        // Vitrine, admin et super-admin n'ont pas le même gabarit Blade (la barre
+        // latérale admin est dans layouts.admin). Une version différente par
+        // « coque » force Inertia à recharger la page en passant de l'une à l'autre.
+        $shell = match ($request->segment(1)) {
+            'admin' => 'admin',
+            'superadmin' => 'superadmin',
+            default => 'front',
+        };
+
+        return parent::version($request).'-'.$shell;
     }
 
     /**

@@ -17,22 +17,23 @@ class PushSubscriptionController extends Controller
             'keys.auth' => 'required|string',
         ]);
 
-        $customerId = null;
-        if (auth()->check()) {
-            $customer = Customer::where('user_id', auth()->id())->first();
-            $customerId = $customer?->id;
-        }
+        // Client connecté, sinon le client de la commande qui vient d'être passée (posé en session)
+        $customerId = auth()->check()
+            ? Customer::where('user_id', auth()->id())->value('id')
+            : null;
+        $customerId ??= session('push_customer_id');
 
         $endpointHash = hash('sha256', $validated['endpoint']);
 
         PushSubscription::updateOrCreate(
             ['endpoint_hash' => $endpointHash],
-            [
+            array_filter([
+                // Ne jamais effacer un rattachement existant lors d'une visite anonyme
                 'customer_id' => $customerId,
                 'endpoint' => $validated['endpoint'],
                 'public_key' => $validated['keys']['p256dh'],
                 'auth_token' => $validated['keys']['auth'],
-            ]
+            ], fn ($v) => $v !== null)
         );
 
         return response()->json(['success' => true, 'message' => 'Abonnement enregistre.']);

@@ -540,6 +540,9 @@ class CheckoutController extends Controller
         $order = Order::with(['items.product.images', 'items.variant'])->findOrFail($orderId);
         $this->authorizeOrderAccess($order);
 
+        // Les notifications activées sur cette page suivront ce client (même sans compte)
+        session(['push_customer_id' => $order->customer_id]);
+
         // Retirer la commande de la session
         $orderIds = array_filter(session('checkout_order_ids', []), fn ($id) => $id !== $order->id);
         session(['checkout_order_ids' => array_values($orderIds)]);

@@ -44,6 +44,7 @@ self.addEventListener('fetch', (event) => {
         request.method !== 'GET' ||
         url.origin !== self.location.origin ||
         url.pathname.startsWith('/admin') ||
+        url.pathname.startsWith('/superadmin') ||
         url.pathname.startsWith('/api') ||
         url.pathname.startsWith('/webhook')
     ) {
@@ -84,19 +85,54 @@ async function cacheFirst(request) {
     }
 }
 
+// Pages personnelles : jamais gardées en cache sur l'appareil
+const PRIVATE_PATHS = ['/panier', '/commander', '/checkout', '/mon-compte', '/connexion', '/inscription', '/superadmin'];
+
 async function networkFirstWithOfflineFallback(request) {
+    const isPrivate = PRIVATE_PATHS.some((p) => new URL(request.url).pathname.startsWith(p));
     try {
         const response = await fetch(request);
-        if (response.ok) {
+        if (response.ok && !isPrivate) {
             const cache = await caches.open(DYNAMIC_CACHE);
             cache.put(request, response.clone());
         }
         return response;
     } catch {
-        const cached = await caches.match(request);
+        const cached = isPrivate ? null : await caches.match(request);
         if (cached) return cached;
 
-        // Retourner la page offline précachée
-        return caches.match('/offline') ?? new Response('Hors ligne', { status: 503, headers: { 'Content-Type': 'text/plain' } });
+        // Page « hors ligne » précachée
+        return (await caches.match('/offline')) || new Response('Hors ligne', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     }
 }
+
+// ─── Notifications push ────────────────────────────────────────────────────
+self.addEventListener('push', (event) => {
+    let data = {};
+    try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data?.text() }; }
+
+    event.waitUntil(self.registration.showNotification(data.title || 'Nouvelle notification', {
+        body: data.body || '',
+        icon: data.icon || '/pwa-icon/192',
+        badge: data.badge || '/pwa-icon/96',
+        data: { url: data.url || '/' },
+        lang: 'fr',
+    }));
+});
+
+// Toucher la notification : on rouvre l'application (ou l'onglet déjà ouvert) sur la bonne page
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const target = new URL(event.notification.data?.url || '/', self.location.origin).href;
+
+    event.waitUntil((async () => {
+        const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        for (const client of windows) {
+            if (new URL(client.url).origin === self.location.origin && 'focus' in client) {
+                await client.focus();
+                return client.navigate(target);
+            }
+        }
+        return self.clients.openWindow(target);
+    })());
+});

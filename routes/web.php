@@ -154,73 +154,13 @@ Route::get('/offline', function () {
     return view('front.pages.offline');
 })->name('offline');
 
-Route::get('/manifest.json', function () {
-    $siteName = \App\Models\Setting::get('site_name', config('app.name', 'Le Grand Bazar'));
-    $siteDescription = \App\Models\Setting::get('site_description', 'Votre boutique en ligne de confiance');
-    $primaryColor = \App\Models\Setting::get('primary_color', '#6366f1');
-    $favicon = \App\Models\Setting::get('favicon');
+// Application installable (PWA) et notifications push
+Route::get('/manifest.json', [App\Http\Controllers\Front\PwaController::class, 'manifest'])->name('manifest');
+Route::get('/pwa-icon/{size}', [App\Http\Controllers\Front\PwaController::class, 'icon'])->whereNumber('size')->name('pwa.icon');
+Route::get('/push/cle', [App\Http\Controllers\Front\PwaController::class, 'publicKey'])->name('push.key');
+Route::post('/push/abonnement', [App\Http\Controllers\Api\PushSubscriptionController::class, 'subscribe'])->middleware('throttle:20,1')->name('push.subscribe');
+Route::delete('/push/abonnement', [App\Http\Controllers\Api\PushSubscriptionController::class, 'unsubscribe'])->middleware('throttle:20,1')->name('push.unsubscribe');
 
-    $icons = $favicon
-        ? [
-            ['src' => asset('storage/' . $favicon), 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any maskable'],
-            ['src' => asset('storage/' . $favicon), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable'],
-          ]
-        : [
-            ['src' => url('/pwa-icon/192'), 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any maskable'],
-            ['src' => url('/pwa-icon/512'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable'],
-          ];
-
-    return response()->json([
-        'name' => $siteName,
-        'short_name' => \Illuminate\Support\Str::limit($siteName, 20, ''),
-        'description' => $siteDescription,
-        'start_url' => '/',
-        'display' => 'standalone',
-        'background_color' => '#f8fafc',
-        'theme_color' => $primaryColor,
-        'orientation' => 'any',
-        'scope' => '/',
-        'lang' => 'fr',
-        'categories' => ['shopping', 'business'],
-        'icons' => $icons,
-    ], 200, ['Content-Type' => 'application/manifest+json'])->setCache(['public' => true, 'max_age' => 86400]);
-})->name('manifest');
-
-Route::get('/pwa-icon/{size}', function (int $size) {
-    $size = in_array($size, [192, 512]) ? $size : 192;
-    $color = \App\Models\Setting::get('primary_color', '#ba0d5d');
-    $hex = ltrim($color, '#');
-    $r = hexdec(substr($hex, 0, 2));
-    $g = hexdec(substr($hex, 2, 2));
-    $b = hexdec(substr($hex, 4, 2));
-
-    $img = imagecreatetruecolor($size, $size);
-    $bg = imagecolorallocate($img, $r, $g, $b);
-    imagefill($img, 0, 0, $bg);
-
-    // Cercle blanc centré (lettre "S" stylisée)
-    $white = imagecolorallocate($img, 255, 255, 255);
-    $pad = (int)($size * 0.18);
-    imagefilledellipse($img, (int)($size / 2), (int)($size / 2), $size - $pad * 2, $size - $pad * 2, $white);
-
-    // Lettre centrale en couleur primaire
-    $textColor = imagecolorallocate($img, $r, $g, $b);
-    $font = 5; // police GD intégrée
-    $letter = strtoupper(substr(\App\Models\Setting::get('site_name', 'S'), 0, 1));
-    $fontW = imagefontwidth($font);
-    $fontH = imagefontheight($font);
-    $scale = (int)($size * 0.28 / $fontH);
-    $x = (int)(($size - $fontW * $scale) / 2);
-    $y = (int)(($size - $fontH * $scale) / 2);
-    imagestring($img, $font, $x, $y, $letter, $textColor);
-
-    ob_start();
-    imagepng($img);
-    $png = ob_get_clean();
-    imagedestroy($img);
-
-    return response($png, 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'public, max-age=86400']);
-})->name('pwa.icon')->where('size', '[0-9]+');
 
 Route::get('/legal/{slug}', function (string $slug) {
     $pages = [
@@ -435,6 +375,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
             // Fournisseurs
             Route::resource('suppliers', \App\Http\Controllers\Admin\SupplierController::class)->names('suppliers');
+            // Notifications sur téléphone (PWA)
+            Route::get('notifications-push', [\App\Http\Controllers\Admin\PushCampaignController::class, 'index'])->name('push.index');
+            Route::post('notifications-push', [\App\Http\Controllers\Admin\PushCampaignController::class, 'send'])->middleware('throttle:5,1')->name('push.send');
+
             // Listes scolaires (librairie)
             Route::get('school-lists/products', [\App\Http\Controllers\Admin\SchoolListController::class, 'searchProducts'])->name('school-lists.products');
             Route::resource('school-lists', \App\Http\Controllers\Admin\SchoolListController::class)->except('show')->names('school-lists');

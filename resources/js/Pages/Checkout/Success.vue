@@ -1,5 +1,6 @@
 <script setup>
 import FrontLayout from '@/Layouts/FrontLayout.vue';
+import PushOptIn from '@/Components/Shop/PushOptIn.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { useHelpers } from '@/Composables/useHelpers';
 import { onMounted } from 'vue';
@@ -41,6 +42,9 @@ onMounted(() => {
                         Commande <span class="font-semibold text-slate-700">#{{ order.order_number }}</span>
                     </p>
                 </div>
+
+                <!-- Suivi par notification : le bon moment pour le proposer -->
+                <PushOptIn class="mb-6" text="Soyez prévenu sur ce téléphone quand votre commande est confirmée, expédiée et livrée." />
 
                 <!-- Carte commande -->
                 <div class="bg-white rounded-xl border border-slate-200 overflow-hidden mb-6">

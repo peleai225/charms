@@ -3,75 +3,81 @@
 namespace App\Services;
 
 use App\Models\PushSubscription;
+use App\Support\PushKeys;
 use Illuminate\Support\Facades\Log;
+use Minishlink\WebPush\Subscription;
+use Minishlink\WebPush\WebPush;
 
 class PushNotificationService
 {
-    public function sendToCustomer(int $customerId, string $title, string $body, string $url = '/'): void
+    public function sendToCustomer(int $customerId, string $title, string $body, string $url = '/'): int
     {
-        $subscriptions = PushSubscription::where('customer_id', $customerId)->get();
-        $this->sendToSubscriptions($subscriptions, $title, $body, $url);
+        return $this->sendToSubscriptions(PushSubscription::where('customer_id', $customerId)->get(), $title, $body, $url);
     }
 
-    public function sendToAll(string $title, string $body, string $url = '/'): void
+    /** Envoi à tous les abonnés ; renvoie le nombre de notifications remises. */
+    public function sendToAll(string $title, string $body, string $url = '/'): int
     {
-        $subscriptions = PushSubscription::all();
-        $this->sendToSubscriptions($subscriptions, $title, $body, $url);
+        $sent = 0;
+        PushSubscription::query()->chunkById(200, function ($subs) use (&$sent, $title, $body, $url) {
+            $sent += $this->sendToSubscriptions($subs, $title, $body, $url);
+        });
+
+        return $sent;
     }
 
-    protected function sendToSubscriptions($subscriptions, string $title, string $body, string $url): void
+    protected function sendToSubscriptions($subscriptions, string $title, string $body, string $url): int
     {
-        if ($subscriptions->isEmpty()) return;
-
-        $vapidPublic = config('vapid.public_key');
-        $vapidPrivate = config('vapid.private_key');
-        $vapidSubject = config('app.url');
-
-        if (!$vapidPublic || !$vapidPrivate) {
-            Log::warning('Push notifications: VAPID keys not configured');
-            return;
+        if ($subscriptions->isEmpty()) {
+            return 0;
         }
 
-        try {
-            $auth = [
-                'VAPID' => [
-                    'subject' => $vapidSubject,
-                    'publicKey' => $vapidPublic,
-                    'privateKey' => $vapidPrivate,
-                ],
-            ];
+        $keys = PushKeys::get();
+        if (! $keys || ! class_exists(WebPush::class)) {
+            Log::warning('Notifications push : clés VAPID ou bibliothèque web-push absentes');
 
-            $webPush = new \Minishlink\WebPush\WebPush($auth);
+            return 0;
+        }
+
+        $sent = 0;
+
+        try {
+            $webPush = new WebPush(['VAPID' => [
+                'subject' => config('app.url'),
+                'publicKey' => $keys['publicKey'],
+                'privateKey' => $keys['privateKey'],
+            ]]);
 
             $payload = json_encode([
                 'title' => $title,
                 'body' => $body,
                 'url' => $url,
-                'icon' => '/favicon.ico',
-            ]);
+                'icon' => url('/pwa-icon/192'),
+                'badge' => url('/pwa-icon/96'),
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
             foreach ($subscriptions as $sub) {
-                $subscription = \Minishlink\WebPush\Subscription::create([
+                $webPush->queueNotification(Subscription::create([
                     'endpoint' => $sub->endpoint,
                     'publicKey' => $sub->public_key,
                     'authToken' => $sub->auth_token,
-                ]);
-
-                $webPush->queueNotification($subscription, $payload);
+                ]), $payload);
             }
 
-            $reports = $webPush->flush();
-            foreach ($reports as $report) {
-                if (!$report->isSuccess()) {
-                    Log::warning('Push notification failed', [
-                        'endpoint' => $report->getEndpoint(),
-                        'reason' => $report->getReason(),
-                    ]);
-                    PushSubscription::where('endpoint', $report->getEndpoint())->delete();
+            foreach ($webPush->flush() as $report) {
+                if ($report->isSuccess()) {
+                    $sent++;
+                } elseif ($report->isSubscriptionExpired()) {
+                    // Appareil désinstallé ou permission retirée : l'abonnement ne servira plus
+                    PushSubscription::where('endpoint_hash', hash('sha256', $report->getEndpoint()))->delete();
+                } else {
+                    Log::warning('Notification push non remise', ['reason' => $report->getReason()]);
                 }
             }
         } catch (\Throwable $e) {
-            Log::error('Push notification error: ' . $e->getMessage());
+            Log::error('Notifications push : '.$e->getMessage());
         }
+
+        return $sent;
     }
 }

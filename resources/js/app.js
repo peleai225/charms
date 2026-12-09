@@ -7,6 +7,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import { createPinia } from 'pinia';
 import { vScrollReveal } from './Composables/useScrollReveal';
+import { startPwa } from './Composables/usePwa';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Chamse';
 
@@ -30,6 +31,9 @@ createInertiaApp({
             .use(ZiggyVue);
 
         vueApp.directive('scroll-reveal', vScrollReveal);
+
+        // Boutique uniquement : le back-office n'est pas une application installable
+        if (!/^\/(admin|superadmin)(\/|$)/.test(window.location.pathname)) startPwa();
 
         return vueApp.mount(el);
     },

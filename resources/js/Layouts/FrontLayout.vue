@@ -14,6 +14,7 @@ import LayoutFooter      from '@/Components/Layout/LayoutFooter.vue';
 import MobileBottomNav   from '@/Components/Layout/MobileBottomNav.vue';
 import WhatsAppButton    from '@/Components/Layout/WhatsAppButton.vue';
 import CartDrawer        from '@/Components/Layout/CartDrawer.vue';
+import InstallAppPrompt  from '@/Components/Layout/InstallAppPrompt.vue';
 import CategoryNavBar    from '@/Components/Layout/CategoryNavBar.vue';
 import HeaderShortcuts   from '@/Components/Layout/HeaderShortcuts.vue';
 import HeaderNavBar      from '@/Components/Layout/HeaderNavBar.vue';
@@ -162,6 +163,7 @@ const iconButton = 'w-11 h-11 flex items-center justify-center rounded-lg text-s
         <LayoutFooter />
 
         <MobileBottomNav />
+        <InstallAppPrompt />
 
         <ToastContainer />
         <ConfirmModal />

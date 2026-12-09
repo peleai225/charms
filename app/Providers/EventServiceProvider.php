@@ -32,6 +32,10 @@ class EventServiceProvider extends ServiceProvider
      * @var array<class-string, array<int, class-string>>
      */
     protected $listen = [
+        // Suivi de commande par notification (confirmée, expédiée, en livraison, livrée)
+        \App\Events\OrderStatusUpdated::class => [
+            SendPushOnOrderUpdate::class,
+        ],
         // Événements de commande
         OrderCreated::class => [
             BroadcastNewOrderNotification::class,

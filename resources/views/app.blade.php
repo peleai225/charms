@@ -112,6 +112,15 @@
         <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%232563EB' rx='15' width='100' height='100'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' font-size='50' fill='white'>{{ substr($siteName, 0, 1) }}</text></svg>">
     @endif
 
+    {{-- Application installable (PWA) --}}
+    <link rel="manifest" href="{{ route('manifest') }}">
+    <meta name="theme-color" content="{{ \App\Support\ThemeColors::hex(\App\Models\Setting::get('primary_color'), '#2563EB') }}">
+    <link rel="apple-touch-icon" href="{{ url('/pwa-icon/180') }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="{{ \Illuminate\Support\Str::limit($siteName, 12, '') }}">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
     {{-- Titre lu par Google avant le JavaScript ; la page Vue le remplace ensuite (attribut inertia) --}}
     <title inertia>{{ $ogTitle }}</title>
     <link rel="canonical" href="{{ $canonical }}" />

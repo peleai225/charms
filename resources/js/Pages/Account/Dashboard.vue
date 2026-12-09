@@ -1,5 +1,6 @@
 <script setup>
 import AccountLayout from '@/Layouts/AccountLayout.vue';
+import PushOptIn from '@/Components/Shop/PushOptIn.vue';
 import { Link } from '@inertiajs/vue3';
 import { useHelpers } from '@/Composables/useHelpers';
 
@@ -31,6 +32,8 @@ const quickLinks = [
             <h1 class="text-xl font-bold text-slate-900">Tableau de bord</h1>
             <p class="text-sm text-slate-500 mt-0.5">Bienvenue dans votre espace personnel</p>
         </div>
+
+        <PushOptIn class="mb-6" />
 
         <!-- Stats -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">

@@ -47,6 +47,7 @@ Route::get('/setup', [\App\Http\Controllers\Admin\SystemController::class, 'setu
 Route::get('/', [HomeController::class, 'index'])->name('home');
 // Sitemap XML
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
+Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
 // Authentification Client
 Route::middleware('guest')->group(function () {

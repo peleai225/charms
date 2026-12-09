@@ -18,6 +18,34 @@
         <priority>0.5</priority>
     </url>
 
+    <url>
+        <loc>{{ route('shop.best-sellers') }}</loc>
+        <changefreq>weekly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>{{ route('about') }}</loc>
+        <changefreq>yearly</changefreq>
+        <priority>0.4</priority>
+    </url>
+
+    {{-- Listes scolaires (librairie) --}}
+    @if($schoolLists->isNotEmpty())
+    <url>
+        <loc>{{ route('school-lists.index') }}</loc>
+        <changefreq>weekly</changefreq>
+        <priority>0.9</priority>
+    </url>
+    @foreach($schoolLists as $list)
+    <url>
+        <loc>{{ route('school-lists.index', ['liste' => $list->id]) }}</loc>
+        <lastmod>{{ $list->updated_at->toAtomString() }}</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    @endforeach
+    @endif
+
     {{-- Catégories --}}
     @foreach($categories as $category)
     <url>

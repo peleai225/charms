@@ -10,8 +10,16 @@ import { vScrollReveal } from './Composables/useScrollReveal';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Chamse';
 
+// Nom de la boutique (paramètres), posé par le serveur : VITE_APP_NAME est figé au build
+// et vaudrait « Chamse » sur toutes les instances.
+const shopName = () => document.querySelector('meta[property="og:site_name"]')?.content || appName;
+
 createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
+    title: (title) => {
+        const name = shopName();
+        if (!title) return name;
+        return title.includes(name) ? title : `${title} | ${name}`;
+    },
     resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob(['./Pages/**/*.vue', './Pages/*.vue'])),
     setup({ el, App, props, plugin }) {
         const pinia = createPinia();

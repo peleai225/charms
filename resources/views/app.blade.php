@@ -14,10 +14,19 @@
 
         // OG / Social preview — rendered server-side so WhatsApp/Facebook crawlers see them
         $ogTitle  = $siteName;
-        $ogDesc   = \App\Models\Setting::get('meta_description', '');
+        // meta_description n'a pas d'écran d'admin : on retombe sur la description des paramètres généraux
+        $ogDesc   = \App\Models\Setting::get('meta_description') ?: \App\Models\Setting::get('site_description', '');
         $ogImage  = $siteFavicon ? asset('storage/' . $siteFavicon) : '';
         $ogUrl    = url()->current();
         $ogType   = 'website';
+
+        // URL canonique : sans les paramètres (tri, filtres, pub), sauf la liste scolaire choisie
+        $canonical = request()->routeIs('school-lists.index') && request()->filled('liste')
+            ? url()->current() . '?liste=' . (int) request('liste')
+            : url()->current();
+        // Pages privées ou sans intérêt pour Google
+        $noIndex = request()->is('panier*', 'commander*', 'checkout*', 'mon-compte*', 'connexion*', 'inscription*', 'mot-de-passe*', 'recherche*')
+            || (request()->routeIs('shop.index') && request()->filled('search'));
 
         try {
             // Aperçu par défaut : la grande bannière d'accueil, sinon le logo (le favicon est trop petit)
@@ -103,6 +112,13 @@
         <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%232563EB' rx='15' width='100' height='100'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' font-size='50' fill='white'>{{ substr($siteName, 0, 1) }}</text></svg>">
     @endif
 
+    {{-- Titre lu par Google avant le JavaScript ; la page Vue le remplace ensuite (attribut inertia) --}}
+    <title inertia>{{ $ogTitle }}</title>
+    <link rel="canonical" href="{{ $canonical }}" />
+    @if($noIndex)
+    <meta name="robots" content="noindex, follow" />
+    @endif
+
     {{-- OG / Social preview tags — lisibles par WhatsApp, Facebook, etc. --}}
     <meta property="og:site_name" content="{{ $siteName }}" />
     <meta property="og:type"      content="{{ $ogType }}" />
@@ -146,8 +162,56 @@
                     'itemCondition' => 'https://schema.org/NewCondition',
                 ],
             ];
+            // Livre : Google comprend l'auteur, l'éditeur et l'ISBN
+            if (!empty($ldP['author']) || !empty($ldP['isbn'])) {
+                $ldJson['@type'] = ['Product', 'Book'];
+                if (!empty($ldP['author'])) {
+                    $ldJson['author'] = ['@type' => 'Person', 'name' => $ldP['author']];
+                }
+                if (!empty($ldP['publisher'])) {
+                    $ldJson['publisher'] = ['@type' => 'Organization', 'name' => $ldP['publisher']];
+                    $ldJson['brand'] = ['@type' => 'Brand', 'name' => $ldP['publisher']];
+                }
+                if (!empty($ldP['isbn'])) {
+                    $ldJson['isbn'] = $ldP['isbn'];
+                    $ldJson['gtin13'] = $ldP['isbn'];
+                }
+            }
         @endphp
         <script type="application/ld+json">{!! json_encode($ldJson, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+    @endif
+
+    {{-- Accueil : la boutique elle-même (fiche locale Google), uniquement avec des infos réelles des paramètres --}}
+    @if(($page['component'] ?? null) === 'Home')
+        @php
+            $ldLogo = \App\Models\Setting::get('logo');
+            $ldShop = array_filter([
+                '@context' => 'https://schema.org',
+                '@type' => \App\Models\Setting::get('book_mode', '0') === '1' ? 'BookStore' : 'Store',
+                'name' => $siteName,
+                'url' => url('/'),
+                'description' => $ogDesc ?: null,
+                'logo' => $ldLogo ? asset('storage/' . $ldLogo) : null,
+                'image' => $ogImage ?: null,
+                'telephone' => \App\Models\Setting::get('contact_phone') ?: null,
+                'email' => \App\Models\Setting::get('contact_email') ?: null,
+                'address' => ($ldAddr = \App\Models\Setting::get('contact_address'))
+                    ? ['@type' => 'PostalAddress', 'streetAddress' => $ldAddr, 'addressCountry' => 'CI']
+                    : null,
+                'currenciesAccepted' => 'XOF',
+                'sameAs' => array_values(array_filter([
+                    \App\Models\Setting::get('social_facebook'),
+                    \App\Models\Setting::get('social_instagram'),
+                    \App\Models\Setting::get('social_tiktok'),
+                ])) ?: null,
+                'potentialAction' => [
+                    '@type' => 'SearchAction',
+                    'target' => url('/boutique') . '?search={search_term_string}',
+                    'query-input' => 'required name=search_term_string',
+                ],
+            ]);
+        @endphp
+        <script type="application/ld+json">{!! json_encode($ldShop, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
     @endif
 
     @routes

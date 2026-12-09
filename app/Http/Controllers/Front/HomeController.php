@@ -169,6 +169,8 @@ class HomeController extends Controller
             'menu_categories'    => app(CategoryMenu::class)->forHome(),
             'popular_categories' => app(PopularCategories::class)->forHome(),
             'flash_sale'         => app(FlashSaleShowcase::class)->current($formatProduct),
+            // Librairie : écoles et classes pour le bloc « liste de votre enfant »
+            'school_directory'   => \App\Models\Setting::get('book_mode', '0') === '1' ? \App\Models\SchoolList::directory() : [],
         ];
     }
 

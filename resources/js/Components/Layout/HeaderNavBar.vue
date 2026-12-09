@@ -1,11 +1,11 @@
 <script setup>
 import { computed } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
-import { SHOP_LINKS, isActiveLink } from './shopLinks'
+import { shopLinksFor, isActiveLink } from './shopLinks'
 
 // Deuxième ligne de l'en-tête (tablette et ordinateur) : rubriques de la boutique.
 const page = usePage()
-const links = computed(() => SHOP_LINKS.map((l) => ({ ...l, active: isActiveLink(l, page.url) })))
+const links = computed(() => shopLinksFor(page.props.settings).map((l) => ({ ...l, active: isActiveLink(l, page.url) })))
 </script>
 
 <template>

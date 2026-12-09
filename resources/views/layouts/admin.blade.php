@@ -235,7 +235,10 @@
 
                 @if(in_array(auth()->user()->role, ['admin', 'manager']))
                     @include('layouts.admin-nav-item', ['href' => route('admin.suppliers.index'),    'label' => 'Fournisseurs',   'match' => 'admin.suppliers.*',    'icon' => 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4', 'badge' => null])
-                    @include('layouts.admin-nav-item', ['href' => route('admin.banners.index'),      'label' => 'Bannières',      'match' => 'admin.banners.*',      'icon' => 'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z', 'badge' => null])
+                    @if(\App\Models\Setting::get('book_mode', '0') === '1')
+                        @include('layouts.admin-nav-item', ['href' => route('admin.school-lists.index'), 'label' => 'Listes scolaires', 'match' => 'admin.school-lists.*', 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4', 'badge' => null])
+                    @endif
+                    @include('layouts.admin-nav-item', ['href' => route('admin.banners.index'),     'label' => 'Bannières',      'match' => 'admin.banners.*',      'icon' => 'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z', 'badge' => null])
                     @include('layouts.admin-nav-item', ['href' => route('admin.refunds.index'),      'label' => 'Remboursements', 'match' => 'admin.refunds.*',      'icon' => 'M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6', 'badge' => null])
                     @include('layouts.admin-nav-item', ['href' => route('admin.dropshipping.index'), 'label' => 'Dropshipping',   'match' => 'admin.dropshipping.*', 'icon' => 'M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0', 'badge' => null])
                 @endif

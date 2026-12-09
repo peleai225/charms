@@ -106,6 +106,8 @@ Route::delete('/panier/coupon', [App\Http\Controllers\Front\CartController::clas
 Route::get('/panier/count', [App\Http\Controllers\Front\CartController::class, 'count'])->name('cart.count');
 // Endpoint AJAX pour le panier drawer (sans rechargement)
 Route::get('/panier/drawer', [App\Http\Controllers\Front\CartController::class, 'drawer'])->name('cart.drawer');
+Route::get('/listes-scolaires', [App\Http\Controllers\Front\SchoolListController::class, 'index'])->name('school-lists.index');
+Route::post('/panier/liste/{schoolList}', [App\Http\Controllers\Front\CartController::class, 'addList'])->middleware('throttle:20,1')->name('cart.add-list');
 
 // Checkout
 Route::get('/commander', [App\Http\Controllers\Front\CheckoutController::class, 'index'])->name('checkout.index');
@@ -432,6 +434,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
             // Fournisseurs
             Route::resource('suppliers', \App\Http\Controllers\Admin\SupplierController::class)->names('suppliers');
+            // Listes scolaires (librairie)
+            Route::get('school-lists/products', [\App\Http\Controllers\Admin\SchoolListController::class, 'searchProducts'])->name('school-lists.products');
+            Route::resource('school-lists', \App\Http\Controllers\Admin\SchoolListController::class)->except('show')->names('school-lists');
 
             // Dropshipping
             Route::get('/dropshipping', [\App\Http\Controllers\Admin\DropshippingController::class, 'index'])->name('dropshipping.index');

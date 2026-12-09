@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
 import { useUserStore } from '@/Stores/user'
 import CategoryIcon from '@/Components/Storefront/CategoryIcon.vue'
-import { SHOP_LINKS, isActiveLink } from './shopLinks'
+import { shopLinksFor, isActiveLink } from './shopLinks'
 
 // Menu déroulant téléphone / tablette : rubriques, catégories, compte et assistance.
 defineProps({
@@ -14,7 +14,7 @@ const page = usePage()
 const userStore = useUserStore()
 
 const links = computed(() => [
-    ...SHOP_LINKS.map((l) => ({ ...l, active: isActiveLink(l, page.url) })),
+    ...shopLinksFor(page.props.settings).map((l) => ({ ...l, active: isActiveLink(l, page.url) })),
     { href: '/boutique', label: 'Toute la boutique', active: page.url === '/boutique' },
 ])
 const categories = computed(() => page.props.nav_categories || [])

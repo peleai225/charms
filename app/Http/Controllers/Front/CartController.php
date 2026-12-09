@@ -139,6 +139,57 @@ class CartController extends Controller
     }
 
     /**
+     * Liste scolaire : ajoute d'un coup les articles cochés par le parent.
+     * Seuls les articles de la liste sont acceptés, aux quantités qu'elle prévoit au plus.
+     */
+    public function addList(Request $request, \App\Models\SchoolList $schoolList)
+    {
+        abort_unless($schoolList->is_active, 404);
+
+        $request->validate([
+            'items' => 'required|array|min:1|max:200',
+            'items.*.product_id' => 'required|integer',
+            'items.*.quantity' => 'required|integer|min:1|max:99',
+        ], ['items.required' => 'Cochez au moins un article.']);
+
+        $planned = $schoolList->items()->with('product.variants')->get()->keyBy('product_id');
+        $cart = $this->getCart();
+        $added = 0;
+        $skipped = [];
+
+        foreach ($request->input('items') as $line) {
+            $item = $planned->get((int) $line['product_id']);
+            $product = $item?->product;
+            if (! $product) {
+                continue;
+            }
+
+            $quantity = min((int) $line['quantity'], $item->quantity);
+            $inStock = $product->stock_quantity >= $quantity || $product->allow_backorder;
+
+            if ($product->status !== 'active' || $product->variants->isNotEmpty() || ! $inStock) {
+                $skipped[] = $product->name;
+
+                continue;
+            }
+
+            $cart->addItem($product, $quantity);
+            $added++;
+        }
+
+        if ($added === 0) {
+            return back()->with('error', 'Aucun article disponible n\'a pu être ajouté.');
+        }
+
+        $message = $added.' article(s) ajouté(s) au panier.';
+        if ($skipped) {
+            $message .= ' Indisponible(s) : '.implode(', ', array_slice($skipped, 0, 5)).'.';
+        }
+
+        return redirect()->route('cart.index')->with($skipped ? 'warning' : 'success', $message);
+    }
+
+    /**
      * Mettre à jour la quantité d'un article
      */
     public function update(Request $request, int $itemId)

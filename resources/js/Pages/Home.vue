@@ -7,6 +7,7 @@ import HomeTop from '@/Components/Home/HomeTop.vue'
 import ShopFacts from '@/Components/Home/ShopFacts.vue'
 import PopularCategories from '@/Components/Home/PopularCategories.vue'
 import FlashSaleSection from '@/Components/Home/FlashSaleSection.vue'
+import BookstoreHero from '@/Components/Home/BookstoreHero.vue'
 import { Head, Link, usePage } from '@inertiajs/vue3'
 import { ref, computed } from 'vue'
 import { ArrowRight, Star } from 'lucide-vue-next'
@@ -25,12 +26,14 @@ const props = defineProps({
     menu_categories:     { type: Array, default: () => [] },
     popular_categories:  { type: Array, default: () => [] },
     flash_sale:          { type: Object, default: null },
+    school_directory:    { type: Array, default: () => [] },
 })
 
 const page = usePage()
 
 const settings  = computed(() => page.props.settings || {})
 const siteName  = computed(() => settings.value.site_name     || 'Notre Boutique')
+const bookMode  = computed(() => settings.value.book_mode === true)
 const waEnabled = computed(() => settings.value.whatsapp_order_enabled !== '0')
 
 const heroBanners = computed(() => props.banners?.home_hero || [])
@@ -72,7 +75,9 @@ const initials = (name) => name?.split(' ').map(w => w[0]).join('').slice(0, 2).
         </Head>
 
         <!-- [1] Haut de page : catégories à gauche, grande bannière, petites cartes à droite -->
-        <HomeTop :hero-banners="heroBanners" :side-banners="banners?.home_side || []" :menu-categories="menu_categories"
+        <BookstoreHero v-if="bookMode" :directory="school_directory" :banner="heroBanners[0] || null"
+            :whatsapp-number="whatsapp_number" />
+        <HomeTop v-else :hero-banners="heroBanners" :side-banners="banners?.home_side || []" :menu-categories="menu_categories"
             :site-name="siteName" :featured-products="featured_products || []"
             :whatsapp-url="whatsapp_number && waEnabled ? waUrl : null" />
 

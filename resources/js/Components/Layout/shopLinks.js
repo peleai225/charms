@@ -11,3 +11,10 @@ export function isActiveLink(link, url) {
 
     return link.isActive(path, new URLSearchParams(search))
 }
+
+// Librairie : les listes scolaires passent juste après l'accueil
+const SCHOOL_LISTS_LINK = { href: '/listes-scolaires', label: 'Listes scolaires', isActive: (path) => path === '/listes-scolaires' }
+
+export function shopLinksFor(settings) {
+    return settings?.book_mode ? [SHOP_LINKS[0], SCHOOL_LISTS_LINK, ...SHOP_LINKS.slice(1)] : SHOP_LINKS
+}

@@ -2,21 +2,16 @@
 import { Link } from '@inertiajs/vue3'
 import SchoolListFinder from '@/Components/SchoolList/SchoolListFinder.vue'
 import PhotoListCta from '@/Components/SchoolList/PhotoListCta.vue'
-import { BookOpen, Briefcase, GraduationCap } from 'lucide-vue-next'
+import CategoryIcon from '@/Components/Storefront/CategoryIcon.vue'
 
-// Accueil « librairie » : on part du besoin du client (la liste de l'enfant,
-// le bureau, la lecture) au lieu du menu de catégories des boutiques généralistes.
+// Accueil « librairie » : on part du besoin du client (la liste de l'enfant),
+// puis tous les rayons, même ceux qui n'ont pas encore de produits en ligne.
 defineProps({
     directory: { type: Array, default: () => [] },
+    categories: { type: Array, default: () => [] },
     banner: { type: Object, default: null },
     whatsappNumber: { type: String, default: null },
 })
-
-const paths = [
-    { icon: GraduationCap, title: 'Rentrée & fournitures', text: 'Cahiers, manuels, cartables : par école et par classe.', href: '/listes-scolaires' },
-    { icon: Briefcase, title: 'Bureau & entreprise', text: 'Papeterie, classement, consommables pour vos équipes.', href: '/boutique' },
-    { icon: BookOpen, title: 'Livres & lecture', text: 'Romans, essais, jeunesse : cherchez par titre, auteur ou ISBN.', href: '/boutique' },
-]
 </script>
 
 <template>
@@ -46,18 +41,27 @@ const paths = [
             </component>
         </div>
 
-        <!-- Trois portes d'entrée selon le profil du client -->
-        <div class="mx-auto grid max-w-7xl gap-3 px-4 pb-8 sm:grid-cols-3">
-            <Link v-for="p in paths" :key="p.title" :href="p.href"
-                class="group flex items-start gap-3 rounded-xl border border-slate-200 p-4 transition-colors hover:border-primary-600">
-                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-700">
-                    <component :is="p.icon" class="h-5 w-5" />
-                </span>
-                <span>
-                    <span class="block font-semibold text-slate-900 group-hover:text-primary-700">{{ p.title }}</span>
-                    <span class="block text-sm text-slate-600">{{ p.text }}</span>
-                </span>
-            </Link>
+        <!-- Les rayons de la librairie et leurs sous-catégories (gérés dans l'admin, ordre compris) -->
+        <div v-if="categories.length" class="mx-auto max-w-7xl px-4 pb-10">
+            <h2 class="mb-4 text-2xl font-bold text-slate-900">Nos rayons</h2>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div v-for="cat in categories" :key="cat.id" class="rounded-xl border border-slate-200 p-4 transition-colors hover:border-primary-600">
+                    <Link :href="`/categorie/${cat.slug}`" class="group flex items-center gap-3">
+                        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-700">
+                            <CategoryIcon :icon="cat.icon" class="h-5 w-5" />
+                        </span>
+                        <span class="font-semibold text-slate-900 group-hover:text-primary-700">{{ cat.name }}</span>
+                    </Link>
+                    <ul v-if="cat.children?.length" class="mt-3 flex flex-wrap gap-1.5">
+                        <li v-for="child in cat.children" :key="child.id">
+                            <Link :href="`/categorie/${child.slug}`"
+                                class="inline-flex min-h-[32px] items-center rounded-full bg-slate-100 px-3 text-[13px] text-slate-700 hover:bg-primary-50 hover:text-primary-700">
+                                {{ child.name }}
+                            </Link>
+                        </li>
+                    </ul>
+                </div>
+            </div>
         </div>
     </section>
 </template>

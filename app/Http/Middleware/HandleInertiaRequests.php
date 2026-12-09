@@ -87,6 +87,8 @@ class HandleInertiaRequests extends Middleware
                     'whatsapp_order_enabled' => \App\Models\Setting::get('whatsapp_order_enabled', '1'),
                     // Mode librairie : champs ISBN / auteur / éditeur dans l'admin
                     'book_mode' => \App\Models\Setting::get('book_mode', '0') === '1',
+                    // Bandeau cookies : utile seulement si un traceur est configuré
+                    'has_trackers' => (bool) (\App\Models\Setting::get('ga4_id') || \App\Models\Setting::get('meta_pixel_id') || \App\Models\Setting::get('tiktok_pixel_id')),
                     'image_search_enabled' => (bool) \App\Models\Setting::get('ai_api_key')
                         && \App\Models\Setting::get('ai_image_search_enabled', '1') === '1',
                 ];

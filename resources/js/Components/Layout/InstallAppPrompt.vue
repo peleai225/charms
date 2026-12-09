@@ -1,6 +1,6 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { usePage, router } from '@inertiajs/vue3'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { usePage } from '@inertiajs/vue3'
 import { usePwa } from '@/Composables/usePwa'
 import { Share, X } from 'lucide-vue-next'
 
@@ -13,10 +13,13 @@ const { canInstall, needsIosHelp, install } = usePwa()
 const pagesSeen = ref(0)
 const dismissed = ref(false)
 const showIosSteps = ref(false)
+// Ne pas empiler avec le bandeau cookies : on attend que le visiteur ait fait son choix
+const consentPending = ref(false)
+const checkConsent = () => { consentPending.value = !!page.props.settings?.has_trackers && !document.cookie.includes('cookie_consent=') }
 
 const siteName = computed(() => page.props.settings?.site_name || 'la boutique')
 const blocked = computed(() => /^\/(panier|commander|checkout|connexion|inscription)/.test(page.url))
-const visible = computed(() => !dismissed.value && !blocked.value && pagesSeen.value >= 2 && (canInstall.value || needsIosHelp.value))
+const visible = computed(() => !consentPending.value && !dismissed.value && !blocked.value && pagesSeen.value >= 2 && (canInstall.value || needsIosHelp.value))
 
 function read() {
     try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') } catch { return {} }
@@ -30,11 +33,11 @@ onMounted(() => {
     dismissed.value = !!saved.until && saved.until > Date.now()
     pagesSeen.value = (saved.seen || 0) + 1
     write({ ...saved, seen: pagesSeen.value })
-    router.on('navigate', () => {
-        pagesSeen.value++
-        write({ ...read(), seen: pagesSeen.value })
-    })
+    // Le layout est recréé à chaque page : ce montage compte donc une page vue
+    checkConsent()
+    window.addEventListener('cookie-consent-saved', checkConsent)
 })
+onBeforeUnmount(() => window.removeEventListener('cookie-consent-saved', checkConsent))
 
 function later() {
     dismissed.value = true

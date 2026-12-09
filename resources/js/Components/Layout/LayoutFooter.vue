@@ -1,4 +1,6 @@
 <script setup>
+// Rouvre le panneau de choix des cookies (CookieBanner)
+const openCookies = () => window.dispatchEvent(new Event('open-cookie-settings'))
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 
@@ -71,6 +73,7 @@ const logoPath = computed(() => settings.value.logo || null);
                     <ul class="space-y-2.5">
                         <li><Link href="/legal/conditions-generales"         class="text-sm hover:text-white transition">CGV</Link></li>
                         <li><Link href="/legal/politique-de-confidentialite" class="text-sm hover:text-white transition">Confidentialité</Link></li>
+                        <li><button type="button" @click="openCookies" class="text-sm hover:text-white transition">Gérer les cookies</button></li>
                         <li><Link href="/legal/livraison"                    class="text-sm hover:text-white transition">Livraison &amp; retours</Link></li>
                     </ul>
                     <div class="mt-6 p-4 bg-slate-800 rounded-xl">

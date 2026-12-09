@@ -213,6 +213,14 @@ class ShopController extends Controller
             ->whereIn('category_id', $categoryIds)
             ->with(['images', 'category', 'variants.attributeValues.attribute']);
 
+        // Filtres du rayon : prix, en stock, en promotion
+        $query->when($request->filled('min_price'), fn ($q) => $q->where('sale_price', '>=', (int) $request->min_price))
+            ->when($request->filled('max_price'), fn ($q) => $q->where('sale_price', '<=', (int) $request->max_price))
+            ->when($request->boolean('in_stock'), fn ($q) => $q->where(fn ($q) => $q
+                ->where('stock_quantity', '>', 0)->orWhere('allow_backorder', true)
+                ->orWhereHas('variants', fn ($v) => $v->where('stock_quantity', '>', 0))))
+            ->when($request->boolean('on_sale'), fn ($q) => $q->whereColumn('compare_price', '>', 'sale_price'));
+
         // Tri
         switch ($request->get('sort', 'newest')) {
             case 'price_asc':
@@ -231,9 +239,13 @@ class ShopController extends Controller
                 $query->latest();
         }
 
-        $products = $query->paginate(12)->withQueryString();
+        $products = $query->paginate(24)->withQueryString();
 
         $subcategories = $category->children()->active()->ordered()->get();
+        // Photo de sous-catégorie : la sienne, sinon celle d'un de ses produits (comme l'accueil)
+        $subImages = $subcategories->mapWithKeys(fn ($s) => [$s->id => $s->image ?: \App\Models\ProductImage::query()
+            ->whereHas('product', fn ($q) => $q->active()->whereIn('category_id', $s->getAllChildrenIds()))
+            ->orderByDesc('is_primary')->value('path')]);
 
         $pricing = app(BundlePricingService::class);
 
@@ -258,6 +270,7 @@ class ShopController extends Controller
                 'name' => $category->name,
                 'slug' => $category->slug,
                 'description' => $category->description,
+                'icon' => $category->icon ?: $category->parent?->icon,
                 'image' => $category->image,
                 'ancestors' => $ancestors,
             ],
@@ -265,7 +278,7 @@ class ShopController extends Controller
                 'id' => $s->id,
                 'name' => $s->name,
                 'slug' => $s->slug,
-                'image' => $s->image,
+                'image' => $subImages[$s->id] ?? null,
             ])->toArray(),
             'products' => [
                 'data' => app(FlashSalePricing::class)->applyToCards($products->map($formatProduct)),
@@ -275,7 +288,7 @@ class ShopController extends Controller
                 'prev_page_url' => $products->previousPageUrl(),
                 'next_page_url' => $products->nextPageUrl(),
             ],
-            'filters' => $request->only(['sort']),
+            'filters' => (object) $request->only(['sort', 'min_price', 'max_price', 'in_stock', 'on_sale']),
         ]);
     }
 

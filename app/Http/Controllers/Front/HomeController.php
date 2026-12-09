@@ -136,6 +136,7 @@ class HomeController extends Controller
             ->map(fn($group) => $group->map($mapBanner)->values()->all());
 
         $flash = app(FlashSalePricing::class);
+        $bookMode = \App\Models\Setting::get('book_mode', '0') === '1';
 
         return [
             'featured_categories' => $featuredCategories->map(fn($c) => [
@@ -172,7 +173,11 @@ class HomeController extends Controller
             // Librairie : écoles et classes pour le bloc « liste de votre enfant »
             'school_directory'   => \App\Models\Setting::get('book_mode', '0') === '1' ? \App\Models\SchoolList::directory() : [],
             // Librairie « grand magasin » : rayons avec photo réelle et nombre d'articles
-            'rayons'             => \App\Models\Setting::get('book_mode', '0') === '1' ? app(\App\Services\Storefront\RayonShowcase::class)->forHome() : [],
+            'rayons'             => $bookMode ? app(\App\Services\Storefront\RayonShowcase::class)->forHome() : [],
+            'rayon_rows'         => $bookMode
+                ? collect(app(\App\Services\Storefront\RayonShowcase::class)->productRows($formatProduct))
+                    ->map(fn ($row) => [...$row, 'products' => $flash->applyToCards(collect($row['products']))])->all()
+                : [],
         ];
     }
 

@@ -77,13 +77,15 @@ class CustomerAuthController extends Controller
 
         $request->session()->regenerate();
 
-        // Rediriger vers le backoffice approprié selon le rôle
+        // Rediriger vers le backoffice approprié selon le rôle.
+        // Inertia::location force un vrai chargement : sinon le back-office
+        // s'affiche dans la coque de la vitrine, sans sa barre latérale.
         if ($user->role === 'superadmin') {
-            return redirect()->route('superadmin.dashboard');
+            return Inertia::location(route('superadmin.dashboard'));
         }
 
         if (in_array($user->role, ['admin', 'manager', 'staff'])) {
-            return redirect()->route('admin.dashboard');
+            return Inertia::location(route('admin.dashboard'));
         }
 
         return redirect()->intended(route('home'));

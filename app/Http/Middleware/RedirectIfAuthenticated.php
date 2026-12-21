@@ -16,9 +16,9 @@ class RedirectIfAuthenticated
         if (auth()->guard($guard)->check()) {
             $user = auth()->user();
             
-            // Rediriger selon le rôle
+            // Rediriger selon le rôle (vrai chargement de page : voir CustomerAuthController::login)
             if (in_array($user->role, ['admin', 'manager', 'staff'])) {
-                return redirect()->route('admin.dashboard');
+                return \Inertia\Inertia::location(route('admin.dashboard'));
             }
             
             return redirect()->route('home');
